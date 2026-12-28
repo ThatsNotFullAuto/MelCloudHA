@@ -92,6 +92,38 @@ def test_partial_and_zero():
     assert source_kind({"hasEstimatedEnergyConsumption": True}, "Consumption") == "estimated"
 
 
+def test_cop_preserves_precision_until_display():
+    d = parse_day(
+        {"totalConsumedEnergyForPeriod": 19.08, "totalProducedEnergyForPeriod": 31.38},
+        DAY,
+        ROME,
+    )
+    assert d.cop == pytest.approx(31.38 / 19.08)
+    assert f"{d.cop:.2f}" == "1.64"
+
+
+def test_disjoint_hours_keep_energy_without_cop():
+    d = parse_day(
+        {
+            "datasets": [
+                {
+                    "id": "interval_energy_consumed",
+                    "data": [{"x": "2026-03-29T10:00:00", "y": 1.2}],
+                },
+                {
+                    "id": "interval_energy_produced",
+                    "data": [{"x": "2026-03-29T17:00:00", "y": 3.6}],
+                },
+            ],
+        },
+        DAY,
+        ROME,
+    )
+    assert d.consumed == 1.2
+    assert d.produced == 3.6
+    assert d.cop is None
+
+
 @pytest.mark.parametrize("status", [302, 401, 403, 404, 429, 500])
 async def test_report_failure_isolated(auth, status):
     session = session_for({"bad": "private"}, status)
