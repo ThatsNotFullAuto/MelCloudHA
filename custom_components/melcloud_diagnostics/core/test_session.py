@@ -21,6 +21,8 @@ from .test_privacy import (
 )
 
 FORMAT = "melcloud_diagnostics.diagnostic_test"
+SOFTWARE_VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:(?:a|b|rc)\d+)?(?:\.dev\d+)?(?:\.post\d+)?")
+INTEGRATION_RC = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*")
 DURATIONS = (1200, 3600)
 MAX_REPORT_BYTES = 1_048_576
 MAX_SAMPLES = 75
@@ -443,11 +445,15 @@ def validate_report(report):
         or not 0 <= session["elapsed_seconds"] <= session["duration_seconds"]
     ):
         raise DataError("Invalid session configuration")
-    if set(report["environment"]) != {"integration", "homeassistant", "python", "aiomelcloudhome"}:
+    environment = report["environment"]
+    if not isinstance(environment, dict) or set(environment) != {
+        "integration", "homeassistant", "python", "aiomelcloudhome"
+    }:
         raise DataError("Invalid environment")
-    for version in report["environment"].values():
-        if not isinstance(version, str) or not re.fullmatch(
-            r"\d+\.\d+(?:\.\d+)?(?:(?:a|b|rc)\d+)?(?:\.dev\d+)?(?:\.post\d+)?", version
+    for package, version in environment.items():
+        if not isinstance(version, str) or not (
+            SOFTWARE_VERSION.fullmatch(version)
+            or (package == "integration" and INTEGRATION_RC.fullmatch(version))
         ):
             raise DataError("Invalid software version")
     for key in ("successful", "failed", "poll_errors", "dropped", "consecutive_errors"):
@@ -507,7 +513,7 @@ def validate_report(report):
         if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?\+00:00", text):
             timestamp(text)
             return True
-        if re.fullmatch(r"\d+\.\d+(?:\.\d+)?(?:(?:a|b|rc)\d+)?(?:\.dev\d+)?(?:\.post\d+)?", text):
+        if SOFTWARE_VERSION.fullmatch(text):
             return True
         if safe_code(text):
             return True
@@ -530,6 +536,10 @@ def validate_report(report):
             for key, item in value.items():
                 if not isinstance(key, str) or not allowed(key):
                     raise DataError("Unsafe report key")
+                # All four environment fields were checked above. Keep the HA
+                # prerelease syntax out of the general report vocabulary.
+                if depth == 0 and key == "environment":
+                    continue
                 visit(item, depth + 1)
         elif isinstance(value, list):
             for item in value:

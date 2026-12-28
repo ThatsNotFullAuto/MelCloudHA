@@ -203,7 +203,7 @@ async def test_full_queue_trips_only_collection_and_ordinary_updates_continue(
     store.entered.clear()
     store.release = asyncio.Event()
     await coordinator._async_update_data()
-    await store.entered.wait()
+    await asyncio.wait_for(store.entered.wait(), 3)
     for _ in range(QUEUE_SIZE + 2):
         clock.advance(60)
         await asyncio.wait_for(coordinator._async_update_data(), 0.5)

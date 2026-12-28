@@ -12,8 +12,8 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.melcloud_diagnostics.button import StopTestButton
 from custom_components.melcloud_diagnostics.config_flow import DiagnosticOptionsFlow
-from custom_components.melcloud_diagnostics.core.models import Snapshot
-from custom_components.melcloud_diagnostics.core.test_session import validate_report
+from custom_components.melcloud_diagnostics.core.models import DataError, Snapshot
+from custom_components.melcloud_diagnostics.core.test_session import new_report, validate_report
 from custom_components.melcloud_diagnostics.dashboard import build_dashboard
 from custom_components.melcloud_diagnostics.diagnostics import async_get_config_entry_diagnostics
 from custom_components.melcloud_diagnostics.test_entities import SENSOR_DESCRIPTIONS
@@ -264,6 +264,46 @@ async def test_technical_values_require_consent_and_manual_comparison_is_separat
     checks = (await manager.async_export())["verification_results"]
     assert next(c for c in checks if c["check"] == "manual")["result"] == "PASS"
     assert next(c for c in checks if c["check"] == "physical")["result"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("version", ["0.5.1", "1.0.0-rc.1", "1.0.0-rc.12", "1.0.0"])
+async def test_integration_version_roundtrips_without_rewriting_report(collection, version):
+    manager, _, _ = collection
+    store = SessionStore(manager.hass, "melcloud_diagnostics.diagnostic_test.synthetic")
+    environment = manager._environment() | {"integration": version}
+    report = new_report(NOW, 1200, False, environment)
+    await store.async_save({"unit_id": UNIT, "report": report})
+    saved = (await store.async_load())["report"]
+    assert validate_report(saved) == report
+    assert saved["environment"]["integration"] == version
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [
+        ("integration", "1.0.0-rc.0"),
+        ("integration", "1.0.0-rc.01"),
+        ("integration", "1.0.0-rc.1+private"),
+        ("integration", "1.0.0-rc.1\n"),
+        ("integration", ["1.0.0-rc.1"]),
+        ("python", "1.0.0-rc.1"),
+        ("homeassistant", "1.0.0-rc.1"),
+        ("aiomelcloudhome", "1.0.0-rc.1"),
+    ],
+)
+def test_invalid_or_misplaced_release_versions_are_rejected(key, value):
+    environment = DiagnosticTestManager._environment() | {"integration": "1.0.0"} | {key: value}
+    report = new_report(NOW, 1200, False, environment)
+    with pytest.raises(DataError, match="Invalid software version"):
+        validate_report(report)
+
+
+def test_release_candidate_does_not_expand_free_text_vocabulary():
+    environment = DiagnosticTestManager._environment() | {"integration": "1.0.0"}
+    report = new_report(NOW, 1200, False, environment)
+    report["limitations"].append("1.0.0-rc.1")
+    with pytest.raises(DataError, match="Unsafe report value"):
+        validate_report(report)
 
 
 async def test_session_store_has_separate_key_and_roundtrips_report(collection):
