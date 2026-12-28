@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0] - 2026-12-28
+
+**Report energetici per Ecodan su MELCloud Home.**
+
+- Energia elettrica assorbita, energia termica prodotta e COP per oggi e ieri.
+- Lettura in background ogni 30 minuti sulle unità già selezionate. La diagnostica
+  continua a funzionare anche se il report manca. Nessuna nuova credenziale.
+- Il tipo di dato dichiarato dal cloud è indicato negli attributi. Nessun collaudo
+  metrologico indipendente. La disponibilità dipende dal modello e dall'account.
+- Errori di autenticazione e trasporto filtrati. Le risposte energetiche non sono
+  incluse nei file di collaudo o nel registro dei guasti.
+
+![Plancia diagnostica](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.5.0/docs/images/dashboard-preview.png)
+
 ## [0.4.1] - 2026-11-10
 
 **Correzione compatibile del report di Collaudo, release ordinaria.**

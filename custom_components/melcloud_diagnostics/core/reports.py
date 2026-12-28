@@ -1,0 +1,69 @@
+"""Bounded in-memory daily results independent of the diagnostic journal."""
+
+import asyncio
+from datetime import timedelta
+
+from .energy import source_kind
+from .models import DataError
+
+
+class EnergyReports:
+    def __init__(self, reader, zone):
+        self.reader = reader
+        self.zone = zone
+        self.values = {}
+        self.status = {}
+        self.updated = {}
+
+    def get(self, identifier, today, offset=0):
+        return self.values.get((identifier, today - timedelta(days=offset)))
+
+    async def refresh(self, snapshots, now, paused):
+        today = now.astimezone(self.zone).date()
+        yesterday = today - timedelta(days=1)
+        self.values = {
+            k: v
+            for k, v in self.values.items()
+            if k[0] in snapshots
+            and k[1] in (today, yesterday)
+            and self.updated[k[0]].astimezone(self.zone).date() == today
+        }
+        for identifier, unit in snapshots.items():
+            if paused():
+                return
+            flags = unit.capabilities
+            if all(
+                flags.get("has" + kind + "Energy" + direction) is False
+                for kind in ("Measured", "Estimated")
+                for direction in ("Consumption", "Production")
+            ):
+                self.status[identifier] = "unsupported"
+                for day in (today, yesterday):
+                    self.values.pop((identifier, day), None)
+                continue
+            self.status[identifier] = "no_data"
+            # A settled day is read again after midnight, even if a partial
+            # sample of that day is already cached.
+            for day in (today, yesterday):
+                if paused():
+                    return
+                try:
+                    value = await self.reader.energy_day(identifier, day, self.zone)
+                except asyncio.CancelledError:
+                    raise
+                except DataError:
+                    self.values.pop((identifier, day), None)
+                    continue
+                except Exception:
+                    # An optional report cannot suppress ordinary diagnostics.
+                    self.status[identifier] = "unavailable"
+                    self.values.pop((identifier, day), None)
+                    if day == today:
+                        self.values.pop((identifier, yesterday), None)
+                    break
+                self.values[identifier, day] = value
+                self.updated[identifier] = now
+                if day == today:
+                    self.status[identifier] = source_kind(flags, "Consumption")
+                elif self.status[identifier] == "no_data":
+                    self.status[identifier] = "yesterday_only"

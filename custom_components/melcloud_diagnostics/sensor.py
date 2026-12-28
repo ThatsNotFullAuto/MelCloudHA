@@ -8,6 +8,7 @@ from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, UnitOfTemper
 from homeassistant.helpers.entity import EntityCategory
 
 from .core.models import number
+from .energy import ENERGY_SENSORS, EnergySensor, start_energy
 from .entity import DiagnosticEntity
 
 STATUS = [
@@ -129,10 +130,16 @@ DESCRIPTIONS = [
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     known = set()
+    start_energy(hass, entry, coordinator)
 
     def discover():
         entities = []
         for identifier, snapshot in coordinator.data.items():
+            for description in ENERGY_SENSORS:
+                marker = (identifier, description.key)
+                if marker not in known:
+                    known.add(marker)
+                    entities.append(EnergySensor(coordinator, identifier, description))
             for description in DESCRIPTIONS:
                 key = description.key
                 if (

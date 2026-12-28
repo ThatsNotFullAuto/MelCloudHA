@@ -7,7 +7,9 @@ import time
 from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
+from aiomelcloudhome.exceptions import MelCloudHomeAuthenticationError
 
+from .energy import REPORT_PATH, parse_day, report_params
 from .health import DiagnosticHealth
 from .models import DataError, Fault, Snapshot, unit_id
 
@@ -45,6 +47,39 @@ class CloudReader:
         self._retry_after = 0.0
         self.health = health if health is not None else DiagnosticHealth()
         self.schema_observer = None
+
+    async def _access(self):
+        async with self._auth_lock:
+            try:
+                return await self._auth.async_get_access_token()
+            except MelCloudHomeAuthenticationError:
+                raise AuthenticationError("Cloud authentication failed") from None
+            except Exception:
+                raise CloudError("Authentication service unavailable") from None
+
+    async def energy_day(self, identifier, day, zone):
+        """Only this GET accepts parameters. Never pass its response to schema capture."""
+        params = report_params(identifier, day, zone)
+        if time.monotonic() < max(self._retry_after, getattr(self, "_energy_retry", 0)):
+            raise CloudError("Report backoff")
+        token = await self._access()
+        try:
+            async with self._session.request(
+                "GET", API_BASE + REPORT_PATH, params=params,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=ClientTimeout(total=15), allow_redirects=False,
+            ) as response:
+                if response.status == 429:
+                    delay = response.headers.get("Retry-After", "")
+                    self._energy_retry = time.monotonic() + max(
+                        1800, int(delay) if delay.isdigit() and len(delay) <= 8 else 3600
+                    )
+                if response.status != 200:
+                    raise CloudError(f"Energy HTTP {response.status}")
+                raw = await response.json(content_type=None)
+        except (ClientError, TimeoutError, ValueError):
+            raise CloudError("Energy report unavailable") from None
+        return parse_day(raw, day, zone)
 
     async def _request(
         self, path: str, *, payload: dict | None = None, writer: bool = False, authorize=None
@@ -97,8 +132,7 @@ class CloudReader:
         if time.monotonic() < self._retry_after:
             raise CloudError("Server rate limit: waiting before next request")
         # All callers construct paths internally from canonical UUIDs.
-        async with self._auth_lock:
-            token = await self._auth.async_get_access_token()
+        token = await self._access()
         if writer:
             # Authentication can await for seconds: recheck revocation/expiry at send time.
             authorize()
@@ -131,9 +165,9 @@ class CloudReader:
                 if writer:
                     return None
                 return await response.json(content_type=None)
-        except (ClientError, TimeoutError, ValueError) as err:
+        except (ClientError, TimeoutError, ValueError):
             # Never include URLs, headers, response bodies or credentials in errors.
-            raise CloudError("Cloud request failed or returned invalid JSON") from err
+            raise CloudError("Cloud request failed or returned invalid JSON") from None
 
     async def discover(self, now) -> dict[str, Snapshot]:
         raw = await self._request("/context")

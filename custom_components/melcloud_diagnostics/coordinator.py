@@ -234,7 +234,7 @@ class DiagnosticCoordinator(DataUpdateCoordinator):
             LOGGER.debug(
                 "Diagnostic poll needs reauthentication: error_type=%s", type(err).__name__
             )
-            raise ConfigEntryAuthFailed("Riautenticazione MELCloud necessaria") from err
+            raise ConfigEntryAuthFailed("Riautenticazione MELCloud necessaria") from None
         except asyncio.CancelledError:
             self.last_poll_error = {"type": "CancelledError", "at": now.isoformat(), "phase": phase}
             raise
@@ -252,7 +252,7 @@ class DiagnosticCoordinator(DataUpdateCoordinator):
                 "phase": phase,
             }
             LOGGER.debug("Diagnostic poll failed: error_type=%s", type(err).__name__)
-            raise UpdateFailed("Acquisizione o persistenza diagnostica non riuscita") from err
+            raise UpdateFailed("Acquisizione o persistenza diagnostica non riuscita") from None
         self.last_poll_error = None
         LOGGER.debug(
             "Diagnostic poll completed: units=%d observations=%d", len(snapshots), len(events)

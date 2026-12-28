@@ -5,7 +5,7 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.4.1 — report del Collaudo più precisi, formato compatibile.**
+**Versione 0.5.0 — report energetici Ecodan tramite MELCloud Home.**
 Un report utente è stato analizzato offline per una singola unità. Restano
 non verificate accuratezza fisica, causa P1 e compatibilità di tutti gli impianti.
 Frontend verificato su HA Core **2026.10.4**; versioni CI effettive nei workflow.
@@ -17,7 +17,7 @@ Frontend verificato su HA Core **2026.10.4**; versioni CI effettive nei workflow
 - [Requisiti e compatibilità](docs/REQUISITI_E_COMPATIBILITA.md): versioni software,
   account, browser e stato effettivo del supporto FTC4–FTC7.
 
-- [Ricevere la 0.4.1 tramite HACS e ripristinare la 0.4.0](docs/RELEASE_041.md).
+- [Energia, limiti dei dati, aggiornamento e ritorno alla 0.4.1](docs/RELEASE_050.md).
 
 - [Installazione HACS e prima configurazione guidata](docs/GUIDA_UTENTE.md).
 - [Plancia Ecodan: stato, temperature e guasti](docs/GUIDA_UTENTE.md#la-plancia-ecodan).
