@@ -131,6 +131,10 @@ class _AmbiguousHour(DataError):
     """A local clock label alone cannot identify the reported interval."""
 
 
+class AmbiguousReport(DataError):
+    """No usable counter or series survived interval validation."""
+
+
 def _instant(raw, zone):
     try:
         stamp = datetime.fromisoformat(raw)
@@ -203,12 +207,57 @@ def _read(report, datasets, direction, window, zone, anomalies):
     return total, hours, value
 
 
-def parse_day(raw, day: date, zone: tzinfo) -> DayEnergy:
+def _validate_period(report, identifier):
+    period = report.get("period")
+    if period is not None and (not isinstance(period, str) or period.casefold() != "daily"):
+        raise DataError("Unexpected report period")
+    if identifier is not None and "unitid" in report:
+        try:
+            matches = unit_id(report["unitid"]) == unit_id(identifier)
+        except (ValueError, AttributeError, TypeError):
+            matches = False
+        if not matches:
+            raise DataError("Unexpected report unit")
+
+
+def _wrong_day(datasets, start, end, zone):
+    """Without echoed dates, a chart belonging entirely to another day is unsafe."""
+    outside = False
+    for series in datasets:
+        if not isinstance(series, dict) or series.get("id", series.get("Id")) not in (
+            "interval_energy_consumed",
+            "interval_energy_produced",
+        ):
+            continue
+        points = series.get("data", series.get("Data"))
+        if not isinstance(points, list):
+            continue
+        for point in points:
+            if not isinstance(point, dict):
+                continue
+            try:
+                stamp = _instant(point.get("x", point.get("X")), zone)
+            except DataError:
+                continue
+            if start <= stamp < end:
+                return False
+            outside = True
+    return outside
+
+
+def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) -> DayEnergy:
     if isinstance(raw, list) and len(raw) == 1:
         raw = raw[0]
     if not isinstance(raw, dict):
         raise DataError("Expected one daily report")
-    report = {k.casefold(): v for k, v in raw.items() if isinstance(k, str)}
+    report = {}
+    for k, value in raw.items():
+        if isinstance(k, str):
+            key = k.casefold()
+            if key in report:
+                raise DataError("Ambiguous report field")
+            report[key] = value
+    _validate_period(report, identifier)
     start, end = day_window(day, zone)
     if "from" in report and _instant(report["from"], zone) != start:
         raise DataError("Unexpected report start")
@@ -222,6 +271,8 @@ def parse_day(raw, day: date, zone: tzinfo) -> DayEnergy:
         anomalies.add("invalid_report")
         datasets = []
 
+    if "from" not in report and "to" not in report and _wrong_day(datasets, start, end, zone):
+        raise DataError("Unexpected daily chart")
     window = (start, end)
     electric, consumed, sum_in = _read(report, datasets, "consumed", window, zone, anomalies)
     thermal, produced, sum_out = _read(report, datasets, "produced", window, zone, anomalies)
@@ -247,6 +298,8 @@ def parse_day(raw, day: date, zone: tzinfo) -> DayEnergy:
         if thermal is None:
             thermal = sum_out
     if electric is None and thermal is None:
+        if "ambiguous_hours" in anomalies:
+            raise AmbiguousReport("Ambiguous energy intervals")
         raise DataError("No energy readings")
     hours = tuple(
         EnergyHour(stamp, consumed.get(stamp), produced.get(stamp))

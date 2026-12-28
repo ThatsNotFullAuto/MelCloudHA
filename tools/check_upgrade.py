@@ -69,9 +69,13 @@ async def setup_official(hass):
     from aiomelcloudhome import ATWUnit, MELCloudHome, MELCloudHomeWebSocket, UserContext
     from homeassistant.config_entries import ConfigEntryState
 
-    units = [ATWUnit(id=unit, name=f"Synthetic Ecodan {index}") for index, unit in enumerate(UNITS, 1)]
+    units = [
+        ATWUnit(id=unit, name=f"Synthetic Ecodan {index}") for index, unit in enumerate(UNITS, 1)
+    ]
     context = UserContext(buildings=[{"id": "synthetic", "name": "Test", "airToWaterUnits": units}])
-    entry = entry_for("melcloud_home", {"email": DATA["email"], "password": DATA["password"]}, {}, 2)
+    entry = entry_for(
+        "melcloud_home", {"email": DATA["email"], "password": DATA["password"]}, {}, 2
+    )
     with (
         patch.object(MELCloudHome, "get_context", return_value=context),
         patch.object(MELCloudHomeWebSocket, "listen", new=AsyncMock(), create=True),
@@ -113,7 +117,11 @@ async def exercise(directory, stage, version, official=False):
         }
 
     async def history(reader, unit):
-        return [Fault(datetime.now(UTC) - timedelta(hours=1), "P1", "Synthetic", None)] if unit == UNITS[0] and stage == "base" else []
+        return (
+            [Fault(datetime.now(UTC) - timedelta(hours=1), "P1", "Synthetic", None)]
+            if unit == UNITS[0] and stage == "base"
+            else []
+        )
 
     async def energy(unit, day, zone):
         return parse_day(
@@ -157,7 +165,9 @@ async def exercise(directory, stage, version, official=False):
             check(set(runtime.data) == set(UNITS), "Unit selection changed")
             registry = er.async_get(hass)
             if stage == "base":
-                old_id = registry.async_get_entity_id("sensor", DOMAIN, f"{UNITS[0]}_TankWaterTemperature")
+                old_id = registry.async_get_entity_id(
+                    "sensor", DOMAIN, f"{UNITS[0]}_TankWaterTemperature"
+                )
                 registry.async_update_entity(old_id, new_entity_id=CUSTOM_ID)
                 await hass.async_block_till_done()
             entities = {
@@ -184,7 +194,9 @@ async def exercise(directory, stage, version, official=False):
             check(manager.available and manager.unit_id == UNITS[0], "Missing test session")
             report = await manager.async_export()
             check(report["acquisition"]["successful"] == 1, "Missing test observation")
-            faults = [[fault.serialize() for fault in runtime.journal.faults(unit)] for unit in UNITS]
+            faults = [
+                [fault.serialize() for fault in runtime.journal.faults(unit)] for unit in UNITS
+            ]
             check([len(row) for row in faults] == [1, 0], "Faults were lost or crossed units")
             state = {
                 "entry_id": entry.entry_id,
@@ -194,7 +206,11 @@ async def exercise(directory, stage, version, official=False):
                 "report": report,
             }
             if stage == "candidate":
-                check((await hass.config_entries.async_remove(entry.entry_id))["require_restart"] is False, "Removal requires restart")
+                check(
+                    (await hass.config_entries.async_remove(entry.entry_id))["require_restart"]
+                    is False,
+                    "Removal requires restart",
+                )
                 check(not hass.config_entries.async_entries(DOMAIN), "Entry still present")
             else:
                 check(await hass.config_entries.async_unload(entry.entry_id), "Unload failed")
@@ -208,8 +224,14 @@ async def exercise(directory, stage, version, official=False):
                 "Background tasks or listeners still active",
             )
             if official:
-                check(official_entry.state is config_entries.ConfigEntryState.LOADED, "Official entry unloaded")
-                check(await hass.config_entries.async_unload(official_entry.entry_id), "Official unload failed")
+                check(
+                    official_entry.state is config_entries.ConfigEntryState.LOADED,
+                    "Official entry unloaded",
+                )
+                check(
+                    await hass.config_entries.async_unload(official_entry.entry_id),
+                    "Official unload failed",
+                )
             writer.assert_not_called()
             return state
     finally:
@@ -238,7 +260,9 @@ def worker(stage, version, official):
 
     directory = Path.cwd()
     expected = directory / "custom_components" / DOMAIN / "__init__.py"
-    check(Path(integration.__file__).resolve() == expected, "Loaded integration outside the sandbox")
+    check(
+        Path(integration.__file__).resolve() == expected, "Loaded integration outside the sandbox"
+    )
     result = asyncio.run(exercise(directory, stage, version, official == "True"))
     Path("result.json").write_text(json.dumps(result), encoding="utf-8")
 
@@ -278,13 +302,19 @@ def check_upgrade(base, candidate, official=False):
             shutil.copytree(backup, directory / ".storage")
             state = run_stage(directory, stage, version, official and stage == "candidate")
             verify(initial, state, stage)
-            print(f"{stage} {version}: configuration, IDs, dashboard, faults and diagnostic test OK")
+            print(
+                f"{stage} {version}: configuration, IDs, dashboard, faults and diagnostic test OK"
+            )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path)
     parser.add_argument("candidate", type=Path)
-    parser.add_argument("--official", action="store_true", help="Load MELCloud Home alongside the candidate with the installed client and synthetic responses")
+    parser.add_argument(
+        "--official",
+        action="store_true",
+        help="Load MELCloud Home alongside the candidate with the installed client and synthetic responses",
+    )
     args = parser.parse_args()
     check_upgrade(args.base, args.candidate, args.official)

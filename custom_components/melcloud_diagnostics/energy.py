@@ -64,7 +64,8 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
         if sample is None:
             status = cache.status.get(self.identifier)
             reason = status if status in ("unsupported", "unavailable") else "missing_report"
-            return None, None, reason
+            key = self.identifier, today - timedelta(days=offset)
+            return None, cache.timestamps.get(key), cache.failures.get(key, reason)
         updated = cache.timestamps.get(
             (self.identifier, sample.day), cache.updated.get(self.identifier)
         )

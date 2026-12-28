@@ -83,7 +83,7 @@ class CloudReader:
                 raw = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError):
             raise CloudError("Energy report unavailable") from None
-        return parse_day(raw, day, zone)
+        return parse_day(raw, day, zone, identifier=params["unitId"])
 
     async def water_report(self, identifier, now, zone):
         """One fixed read-only request for both temperatures, isolated from controls."""

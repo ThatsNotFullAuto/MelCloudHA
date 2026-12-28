@@ -5,6 +5,13 @@ import re
 from pathlib import Path
 
 
+def test_english_fallback_matches_source_strings():
+    root = Path("custom_components/melcloud_diagnostics")
+    assert json.loads((root / "strings.json").read_text(encoding="utf-8")) == json.loads(
+        (root / "translations/en.json").read_text(encoding="utf-8")
+    )
+
+
 def test_user_facing_files_have_no_lost_unicode_markers():
     paths = [
         Path("README.md"),
