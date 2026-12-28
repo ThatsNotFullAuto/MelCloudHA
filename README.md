@@ -5,7 +5,20 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.7.0 — Ecodan, storico e costi locali.**
+**Versione 0.8.0 — Ecodan, storico e indicazioni statistiche.**
+
+In **Configura → Soglie e avvisi** puoi attivare le notifiche locali di Home
+Assistant. Di base restano spente. Guarda prima le prove nei cinque sensori
+dedicati. Un calo del COP deve ripetersi per due giorni conclusi rispetto alla
+mediana di almeno tre giorni confrontabili. Ricariche ACS e attività brevi
+richiedono una sequenza continua. Le attività osservate non misurano gli avvii
+del compressore. Una perdita di connessione riguarda la continuità dei dati.
+Le indicazioni statistiche restano separate dal registro guasti.
+
+La deduplicazione per unità e regola vale fino al riavvio o alla ricarica
+dell'integrazione. Al rientro la notifica viene chiusa. La sola sospensione
+non prova il rientro. **Riepilogo statistico** genera un JSON da copiare solo
+dopo selezione e consenso, senza trasmissioni né modifiche al Collaudo.
 
 In **Configura → Periodo e tariffe** scegli due date incluse oppure lascia entrambe
 vuote. Puoi inserire una riga per decorrenza nel formato `AAAA-MM-GG prezzo valuta`.

@@ -62,7 +62,9 @@
           "support": "Assistenza · prepara diagnostica",
           "diagnostics": "Diagnostica",
           "energy_settings": "Periodo e tariffe",
-          "energy_recover": "Recupera lo storico energia"
+          "energy_recover": "Recupera lo storico energia",
+          "rule_settings": "Soglie e avvisi",
+          "rule_export": "Riepilogo statistico"
         }
       },
       "settings": {
@@ -174,6 +176,34 @@
         "data": {
           "unit_id": "Pompa"
         }
+      },
+      "rule_settings": {
+        "title": "Soglie e avvisi",
+        "description": "Ogni regola espone le evidenze sul proprio sensore. Le notifiche di Home Assistant sono facoltative e si chiudono al rientro. Le attività brevi sono intervalli osservati. Non indicano avvii del compressore.",
+        "data": {
+          "rule_notifications": "Attiva notifiche locali",
+          "cop_drop_pct": "Calo del COP (%)",
+          "dhw_count_delta": "Variazione del numero di ricariche ACS",
+          "dhw_duration_pct": "Variazione durata ricariche (%)",
+          "short_minutes": "Durata massima attività breve (min)",
+          "short_count": "Attività brevi in un’ora",
+          "snapshot_timeout_minutes": "Scadenza lettura cloud (min)",
+          "report_timeout_minutes": "Scadenza report (min)",
+          "min_interval_minutes": "Intervallo minimo tra avvisi della stessa regola (min)"
+        }
+      },
+      "rule_export": {
+        "title": "Riepilogo statistico",
+        "description": "Seleziona le regole da includere nel JSON locale. Il riepilogo contiene versione, stati e valori aggregati disponibili. Esclude identificativi, orari, prezzi e testi liberi.",
+        "data": {
+          "unit_id": "Unità",
+          "selected": "Regole",
+          "authorized": "Autorizzo la generazione del riepilogo selezionato"
+        }
+      },
+      "rule_summary": {
+        "title": "Riepilogo statistico",
+        "description": "Copia solo ciò che vuoi condividere. Nessun invio automatico.\n\n```json\n{summary}\n```"
       }
     },
     "error": {
@@ -187,7 +217,9 @@
       "test_invalid_unit": "Scegli una pompa già configurata.",
       "test_not_started": "Nessun rapporto disponibile.",
       "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
-      "energy_schedule": "Controlla date, prezzo non negativo e valuta di tre lettere."
+      "energy_schedule": "Controlla date, prezzo non negativo e valuta di tre lettere.",
+      "rule_settings": "Verifica le soglie e le percentuali.",
+      "rule_export": "Seleziona almeno una regola disponibile e autorizza il riepilogo."
     },
     "abort": {
       "control_disabled": "Modalità sola lettura: abilita prima le modifiche manuali nei permessi di controllo.",
@@ -202,7 +234,8 @@
       "test_not_loaded": "Il collaudo non è caricato. Il monitoraggio ordinario non viene modificato.",
       "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto.",
       "energy_started": "Recupero avviato. Consulta il sensore Archivio energia.",
-      "energy_busy": "Recupero sospeso. Controlla Collaudo, fuso orario e attività in corso."
+      "energy_busy": "Recupero sospeso. Controlla Collaudo, fuso orario e attività in corso.",
+      "rule_summary_closed": "Riepilogo chiuso. Nessun dato trasmesso."
     }
   },
   "entity": {
@@ -582,6 +615,46 @@
           "storage_error": "Errore di archiviazione",
           "empty": "Nessun dato",
           "stale": "Ultimi dati conservati"
+        }
+      },
+      "rule_cop_heating": {
+        "name": "Calo COP riscaldamento",
+        "state": {
+          "clear": "Nella norma",
+          "suspended": "Valutazione sospesa",
+          "alert": "Da verificare"
+        }
+      },
+      "rule_cop_dhw": {
+        "name": "Calo COP ACS",
+        "state": {
+          "clear": "Nella norma",
+          "suspended": "Valutazione sospesa",
+          "alert": "Da verificare"
+        }
+      },
+      "rule_dhw_cycles": {
+        "name": "Ricariche ACS",
+        "state": {
+          "clear": "Nella norma",
+          "suspended": "Valutazione sospesa",
+          "alert": "Da verificare"
+        }
+      },
+      "rule_short_activity": {
+        "name": "Attività brevi",
+        "state": {
+          "clear": "Nella norma",
+          "suspended": "Valutazione sospesa",
+          "alert": "Da verificare"
+        }
+      },
+      "rule_data_gap": {
+        "name": "Continuità dati",
+        "state": {
+          "clear": "Nella norma",
+          "suspended": "Valutazione sospesa",
+          "alert": "Da verificare"
         }
       }
     }

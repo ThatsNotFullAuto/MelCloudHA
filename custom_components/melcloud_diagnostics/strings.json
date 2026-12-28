@@ -62,7 +62,9 @@
           "support": "Support · prepare diagnostics",
           "diagnostics": "Diagnostics",
           "energy_settings": "Period and rates",
-          "energy_recover": "Retrieve energy history"
+          "energy_recover": "Retrieve energy history",
+          "rule_settings": "Thresholds and alerts",
+          "rule_export": "Statistical summary"
         }
       },
       "settings": {
@@ -174,6 +176,34 @@
         "data": {
           "unit_id": "Heat pump"
         }
+      },
+      "rule_settings": {
+        "title": "Thresholds and alerts",
+        "description": "Each sensor shows the evidence for its rule. Optional Home Assistant notifications close on recovery. Short activity refers to observed intervals. Compressor starts remain unknown.",
+        "data": {
+          "rule_notifications": "Enable local notifications",
+          "cop_drop_pct": "COP drop (%)",
+          "dhw_count_delta": "Change in DHW cycle count",
+          "dhw_duration_pct": "Change in cycle duration (%)",
+          "short_minutes": "Maximum short activity duration (min)",
+          "short_count": "Short activities in one hour",
+          "snapshot_timeout_minutes": "Cloud reading timeout (min)",
+          "report_timeout_minutes": "Report timeout (min)",
+          "min_interval_minutes": "Minimum interval between alerts for the same rule (min)"
+        }
+      },
+      "rule_export": {
+        "title": "Statistical summary",
+        "description": "Select the rules for the local JSON summary. It includes the version, states and available aggregates. IDs, times, prices and free text are excluded.",
+        "data": {
+          "unit_id": "Unit",
+          "selected": "Rules",
+          "authorized": "I authorize generation of the selected summary"
+        }
+      },
+      "rule_summary": {
+        "title": "Statistical summary",
+        "description": "Copy only what you wish to share. Nothing is sent automatically.\n\n```json\n{summary}\n```"
       }
     },
     "error": {
@@ -187,7 +217,9 @@
       "test_invalid_unit": "Scegli una pompa già configurata.",
       "test_not_started": "Nessun rapporto disponibile.",
       "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
-      "energy_schedule": "Check dates, non-negative price and three-letter currency."
+      "energy_schedule": "Check dates, non-negative price and three-letter currency.",
+      "rule_settings": "Check thresholds and percentages.",
+      "rule_export": "Select at least one available rule and authorize the summary."
     },
     "abort": {
       "control_disabled": "Read-only mode: enable manual changes in Control permissions first.",
@@ -202,7 +234,8 @@
       "test_not_loaded": "Il collaudo non è caricato. Il monitoraggio ordinario non viene modificato.",
       "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto.",
       "energy_started": "Retrieval started. Check the energy archive sensor.",
-      "energy_busy": "Retrieval paused. Check diagnostic test, time zone and background activity."
+      "energy_busy": "Retrieval paused. Check diagnostic test, time zone and background activity.",
+      "rule_summary_closed": "Summary closed. No data sent."
     }
   },
   "entity": {
@@ -582,6 +615,46 @@
           "storage_error": "Storage error",
           "empty": "No data",
           "stale": "Last known values"
+        }
+      },
+      "rule_cop_heating": {
+        "name": "Heating COP drop",
+        "state": {
+          "clear": "Clear",
+          "suspended": "Evaluation suspended",
+          "alert": "Check needed"
+        }
+      },
+      "rule_cop_dhw": {
+        "name": "DHW COP drop",
+        "state": {
+          "clear": "Clear",
+          "suspended": "Evaluation suspended",
+          "alert": "Check needed"
+        }
+      },
+      "rule_dhw_cycles": {
+        "name": "DHW cycles",
+        "state": {
+          "clear": "Clear",
+          "suspended": "Evaluation suspended",
+          "alert": "Check needed"
+        }
+      },
+      "rule_short_activity": {
+        "name": "Short activity",
+        "state": {
+          "clear": "Clear",
+          "suspended": "Evaluation suspended",
+          "alert": "Check needed"
+        }
+      },
+      "rule_data_gap": {
+        "name": "Data continuity",
+        "state": {
+          "clear": "Clear",
+          "suspended": "Evaluation suspended",
+          "alert": "Check needed"
         }
       }
     }

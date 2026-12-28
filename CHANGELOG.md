@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] - 2026-12-28
+
+Cinque regole statistiche espongono finestra, evidenze, motivo e verifica suggerita. Confronti COP per servizio su giornate omogenee. Soglie configurabili, notifiche locali facoltative e riepilogo aggregato autorizzato separato dal Collaudo.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista di riferimento del Collaudo](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.8.0/docs/images/diagnostics-collaudo-running.png)
+
 ## [0.7.0] - 2026-12-28
 
 Archivio energetico separato con rettifiche, riepiloghi e tariffe a decorrenza. Recupero facoltativo di sette giorni, sospeso durante il Collaudo. Nessun recupero automatico aggiuntivo.

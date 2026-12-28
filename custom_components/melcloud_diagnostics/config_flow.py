@@ -263,6 +263,8 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
                 "diagnostics",
                 "energy_settings",
                 "energy_recover",
+                "rule_settings",
+                "rule_export",
                 "support",
                 "dashboard",
                 "settings",
@@ -320,6 +322,101 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
             step_id="energy_recover",
             data_schema=vol.Schema({vol.Required("unit_id"): vol.In(units)}),
         )
+
+    async def async_step_rule_settings(self, user_input=None):
+        from dataclasses import asdict
+
+        from .core.rules import RuleSettings
+        from .insights import thresholds
+
+        previous = dict(self.config_entry.options)
+        defaults = asdict(RuleSettings())
+        errors = {}
+        if user_input is not None:
+            try:
+                values = {k: user_input[k] for k in defaults}
+                if max(values.values()) > 525600:
+                    raise ValueError
+                settings = thresholds(values)
+            except (KeyError, ValueError, TypeError, OverflowError):
+                errors["base"] = "rule_settings"
+            else:
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        **previous,
+                        **asdict(settings),
+                        "rule_notifications": user_input.get("rule_notifications") is True,
+                    },
+                )
+        schema = {
+            vol.Required(
+                "rule_notifications", default=previous.get("rule_notifications", False)
+            ): bool
+        }
+        for key, default in defaults.items():
+            schema[vol.Required(key, default=previous.get(key, default))] = NumberSelector(
+                NumberSelectorConfig(
+                    mode=NumberSelectorMode.BOX,
+                    min=0 if key == "min_interval_minutes" else 1,
+                    max=100 if key == "cop_drop_pct" else 525600,
+                    step=1,
+                )
+            )
+        return self.async_show_form(
+            step_id="rule_settings", data_schema=vol.Schema(schema), errors=errors
+        )
+
+    async def async_step_rule_export(self, user_input=None):
+        import json
+
+        from .core.rules import RULES, export_summary
+        from .insights import EN_LABELS, LABELS
+
+        try:
+            runtime = self._runtime()
+        except ControlError:
+            return self.async_abort(reason="not_loaded")
+        units = {unit: snapshot.name for unit, snapshot in runtime.data.items()}
+        errors = {}
+        if user_input is not None:
+            unit = user_input.get("unit_id")
+            selected = user_input.get("selected")
+            if unit in units and isinstance(selected, list) and all(k in RULES for k in selected):
+                summary = export_summary(
+                    runtime.insights.results.get(unit, {}).values(),
+                    selected=selected,
+                    authorized=user_input.get("authorized"),
+                )
+                if summary:
+                    return self.async_show_form(
+                        step_id="rule_summary",
+                        data_schema=vol.Schema({}),
+                        description_placeholders={
+                            "summary": json.dumps(summary, indent=2, allow_nan=False)
+                        },
+                    )
+            errors["base"] = "rule_export"
+        labels = LABELS if self._language() == "it" else EN_LABELS
+        return self.async_show_form(
+            step_id="rule_export",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("unit_id"): vol.In(units),
+                    vol.Required("selected"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[{"value": rule, "label": labels[rule]} for rule in RULES],
+                            multiple=True,
+                        )
+                    ),
+                    vol.Required("authorized", default=False): bool,
+                }
+            ),
+        )
+
+    async def async_step_rule_summary(self, user_input=None):
+        return self.async_abort(reason="rule_summary_closed")
 
     def _test_manager(self):
         runtime = getattr(self.config_entry, "runtime_data", None)

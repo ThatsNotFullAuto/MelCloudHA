@@ -188,6 +188,12 @@ async def exercise(directory, stage, version, official=False):
             for unit, expected_cop in zip(UNITS, (3, 4), strict=True):
                 sensor = hass.states.get(entities[f"{unit}_report_cop_0"])
                 check(sensor is not None and float(sensor.state) == expected_cop, "Wrong unit COP")
+                if hasattr(runtime, "insights"):
+                    gap = hass.states.get(entities[f"{unit}_rule_data_gap"])
+                    check(gap and gap.state == "clear", "Unexpected data gap")
+                    cop = hass.states.get(entities[f"{unit}_rule_cop_heating"])
+                    check(cop and cop.state == "suspended", "Insufficient evidence for a COP rule")
+                    check(not runtime.insights.enabled, "Notifications unexpectedly enabled")
             dashboard = dashboard_for_entry(hass, entry)
             targets = dashboard_entities(dashboard)
             check(CUSTOM_ID in targets, "Dashboard lost a renamed entity")
@@ -195,6 +201,10 @@ async def exercise(directory, stage, version, official=False):
             manager = runtime.test_manager
             if stage == "base":
                 await manager.async_start(UNITS[0], controls_enabled=False)
+                if hasattr(runtime, "insights"):
+                    for unit in UNITS:
+                        gap = hass.states.get(entities[f"{unit}_rule_data_gap"])
+                        check(gap.attributes["reason"] == "paused", "Test pause not reported")
                 daily.reset_mock()
                 water.reset_mock()
                 await runtime.async_refresh()

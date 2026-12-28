@@ -11,6 +11,7 @@ from .core.models import number
 from .energy import ENERGY_SENSORS, EnergySensor, start_energy
 from .entity import DiagnosticEntity
 from .history import HISTORY_SENSORS, History, HistorySensor
+from .insights import RULE_SENSORS, Insights, RuleSensor
 from .service_energy import SERVICE_SENSORS, ServiceSensor
 from .water import WATER_SENSORS, WaterSensor, start_water
 
@@ -144,10 +145,21 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     record_modes()
     entry.async_on_unload(coordinator.async_add_listener(record_modes))
+    insights = coordinator.insights = Insights(coordinator, entry.options)
+    insights.refresh()
+    entry.async_on_unload(insights.close)
+    entry.async_on_unload(coordinator.async_add_listener(insights.refresh))
+    if coordinator.test_manager:
+        entry.async_on_unload(coordinator.test_manager.async_add_listener(insights.pause_changed))
 
     def discover():
         entities = []
         for identifier, snapshot in coordinator.data.items():
+            for description in RULE_SENSORS:
+                marker = (identifier, description.key)
+                if marker not in known:
+                    known.add(marker)
+                    entities.append(RuleSensor(coordinator, identifier, description))
             for description in HISTORY_SENSORS:
                 marker = (identifier, description.key)
                 if marker not in known:
