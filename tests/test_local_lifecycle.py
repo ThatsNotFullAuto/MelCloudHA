@@ -116,6 +116,15 @@ async def test_local_pair_during_repeated_cloud_failures_and_removal(hass, raw_u
         assert restored["local"]["consumed"]["kwh"] == 4
         assert restored["local"]["produced"]["kwh"] == 18
         assert runtime.energy_history.archive.days(UNIT) == archived
+        # A correction replaces the current local pair, preserving earlier changes of source.
+        changes = runtime.meters.history.records(UNIT, "total")
+        assert [(row.source, row.cop) for row in changes[-5:]] == [
+            ("melcloud_home", 3.2),
+            ("esphome", 4),
+            (None, None),
+            ("esphome", 4.5),
+            ("melcloud_home", 3.2),
+        ]
 
         reader.reset_mock()
         result = await hass.config_entries.async_remove(entry.entry_id)
@@ -127,5 +136,6 @@ async def test_local_pair_during_repeated_cloud_failures_and_removal(hass, raw_u
             await hass.async_block_till_done()
             read.assert_not_called()
         assert hass.states.get(entity_id) is None
+        assert not runtime._listeners and not entry._background_tasks
         assert not reader.method_calls
         writer.assert_not_called()
