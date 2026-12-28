@@ -1,6 +1,6 @@
 # Requisiti e compatibilità · 1.0.0-rc.2
 
-**Candidata locale, stabile rinviata.** La combinazione prevista è Home
+**Prerelease, stabile rinviata.** La combinazione prevista è Home
 Assistant OS 18.4, Supervisor 2026.12.4, Core 2026.12.3 e Frontend 20261125.7.
 Le prove locali eseguono il Core e il frontend indicati su Windows con dati
 sintetici. Mancano la verifica sulla piattaforma OS e Supervisor completa,

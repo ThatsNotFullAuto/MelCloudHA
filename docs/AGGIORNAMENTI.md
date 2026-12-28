@@ -4,9 +4,21 @@
 
 La RC1 è stata scartata per un errore al salvataggio del Collaudo. Usare
 esclusivamente la RC2 per ripetere le prove di questa versione.
-La candidata è disponibile solo come pacchetto locale di prova. HACS continua
-a proporre le versioni pubblicate. Le indicazioni sui tag più avanti descrivono
-il processo di distribuzione del progetto.
+
+### Ricevere la prerelease tramite HACS
+
+1. Conserva un backup verificato e lo ZIP della versione installata.
+2. In **Impostazioni → Dispositivi e servizi → Entità** cerca MELCloud
+   Diagnostics fra le entità di HACS. Includi anche le entità disabilitate.
+3. Abilita l’[interruttore delle prerelease](https://hacs.dev/docs/use/entities/switch/)
+   di questo repository, poi accendilo. Al controllo successivo HACS
+   includerà le versioni beta. Lasciandolo spento continuerai a ricevere
+   solo le versioni stabili.
+4. Verifica che l’aggiornamento proposto sia **v1.0.0-rc.2**. Dopo
+   l’installazione riavvia Home Assistant. Conserva la voce configurata.
+   Controlla unità, permessi, plance, letture e storico.
+
+### Prova manuale dello ZIP e ripristino
 
 1. Prima di intervenire sull’istanza di prova, conserva lo ZIP della versione
    installata e un backup verificato di Home Assistant che includa configurazione,

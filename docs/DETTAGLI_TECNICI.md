@@ -1,7 +1,7 @@
 # MELCloud Diagnostics — Home Assistant
 
 Versione **1.0.0-rc.2**, per Mitsubishi Ecodan tramite **MELCloud Home**.
-È una candidata locale. Consulta le [prove e i limiti](REQUISITI_E_COMPATIBILITA.md).
+È una prerelease. Consulta le [prove e i limiti](REQUISITI_E_COMPATIBILITA.md).
 Acquisizione diagnostica di sola lettura predefinita, con modifiche manuali
 opzionali vincolate a due conferme distinte. Non richiede Asgard.
 

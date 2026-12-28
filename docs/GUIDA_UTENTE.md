@@ -4,9 +4,8 @@
 
 Servono Home Assistant Core **2026.10.4 o successivo**, HACS e un account
 **MELCloud Home** con la pompa già visibile nell’app Mitsubishi.
-La candidata 1.0.0-rc.2 è locale. Il catalogo HACS mostra le versioni già
-pubblicate. Per provare lo ZIP su una copia isolata segui la
-[procedura con backup e ripristino](AGGIORNAMENTI.md).
+La 1.0.0-rc.2 è una prerelease. Per riceverla in HACS o provare lo ZIP su
+una copia isolata segui la [procedura con backup e ripristino](AGGIORNAMENTI.md).
 Le prove locali coprono i Core 2026.10.4 e 2026.12.3.
 [Requisiti completi, browser, account e matrice FTC](REQUISITI_E_COMPATIBILITA.md).
 

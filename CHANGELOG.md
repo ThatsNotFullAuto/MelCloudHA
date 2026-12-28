@@ -2,7 +2,11 @@
 
 ## [1.0.0-rc.2] - 2026-12-28
 
-Candidata locale sostitutiva. La RC1 è stata scartata. Corretto il salvataggio del Collaudo con versione RC. Il calcolo respinge serie riferite ad altri giorni e revoca le temperature discordanti. Il download diagnostico filtra i testi liberi senza alterare il registro. Migliorata la gestione di Retry-After. Le plance e i permessi esistenti restano invariati. Conservare il backup e riavviare Home Assistant dopo la sostituzione del componente.
+**Prerelease per prove isolate.** Per ricevere l’aggiornamento abilita e accendi l’interruttore delle versioni beta di HACS per MELCloud Diagnostics. Conserva un backup verificato e riavvia Home Assistant dopo l’aggiornamento. Le plance e i permessi esistenti restano invariati.
+
+Rispetto alla 0.5.1 sono disponibili quattro viste native, COP e kWh per servizio quando i dati lo consentono, copertura e residui, archivio locale, tariffe e avvisi facoltativi. I sensori ESPHome sperimentali sono disattivati all’installazione.
+
+La RC2 sostituisce la RC1 scartata. Corretto il salvataggio del Collaudo con versione RC. Il calcolo respinge serie riferite ad altri giorni e revoca le temperature discordanti. Il download diagnostico filtra i testi liberi senza alterare il registro. Migliorata la gestione di Retry-After.
 
 Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
 
