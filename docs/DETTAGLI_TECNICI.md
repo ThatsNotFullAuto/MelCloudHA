@@ -1,8 +1,7 @@
 # MELCloud Diagnostics — Home Assistant
 
-Versione **0.3.0**, per Mitsubishi Ecodan tramite **MELCloud Home**.
-Tag v0.3.0, manifest e metadati Python 0.3.0. È una release ordinaria senza
-collaudo reale; la 0.2.1 resta disponibile come versione precedente.
+Versione **1.0.0-rc.1**, per Mitsubishi Ecodan tramite **MELCloud Home**.
+È una candidata locale. Consulta le [prove e i limiti](REQUISITI_E_COMPATIBILITA.md).
 Acquisizione diagnostica di sola lettura predefinita, con modifiche manuali
 opzionali vincolate a due conferme distinte. Non richiede Asgard.
 
@@ -11,6 +10,29 @@ l'account o l'impianto reale. Non è l'integrazione ufficiale Home Assistant.
 
 ## Cosa è implementato
 
+- Calcolo del COP sui due totali coerenti o sulle stesse ore. Le ore
+  con più attività, lacune e servizi diversi restano nel residuo. La copertura
+  riguarda il consumo elettrico attribuito sul totale valido. Il rapporto
+  conserva la precisione fino al formato di visualizzazione.
+- Salvataggio atomico dello storico energia in
+  `.storage/melcloud_diagnostics.energy.<entry_id>`, separato da guasti e
+  Collaudo. Dettaglio di 90 date, riepiloghi per il mese corrente e i 23
+  precedenti. Gli orari sono in UTC e i giorni seguono il fuso locale.
+  La rettifica di uno stesso intervallo sostituisce i kWh di quella fonte.
+  Il recupero manuale riguarda fino a sette giorni e si arresta su errore o pausa.
+- Il COP di periodo divide le somme di energia su giorni abbinati. I kWh
+  disponibili separatamente restano leggibili. Le tariffe decorrono dalla
+  mezzanotte locale e valgono nella valuta indicata. Un prezzo mancante
+  produce una copertura parziale o un costo sconosciuto.
+- La regola COP usa due giorni conclusi e almeno tre precedenti nei 30
+  giorni di calendario. Richiede la stessa fonte e tipologia di energia,
+  copertura almeno 80%, differenza di copertura entro 10 punti, temperatura
+  esterna entro 2 °C e mandata entro 3 °C. La soglia iniziale di calo è 20%
+  rispetto alla mediana. Un nuovo avvio interrompe le sequenze di attività.
+  Le regole non scrivono nel registro dei guasti. Le notifiche sono facoltative.
+- I [sensori](ENTITA.md) vengono risolti tramite registro. Le quattro viste
+  aggiuntive sono YAML da importare manualmente. Le plance salvate non vengono
+  aggiornate dal codice.
 - Configurazione dall'interfaccia HA e riautenticazione.
 - Lettura delle unità aria-acqua di proprietà dell'account ogni 60 secondi.
 - Temperature ambiente e ACS, setpoint osservati, metodo di regolazione
@@ -158,15 +180,16 @@ La rimozione dell'integrazione non cancella automaticamente questo registro.
 - Non è implementata una baseline di commissioning certificata dal tecnico.
 - Non è dimostrata la lettura della selezione TH1A/TH1B: P1 viene registrato,
   non diagnosticato automaticamente come sensore guasto o configurazione errata.
-- Non sono implementati lettura dei report energetici, WebSocket,
-  compressore/portata locali o Bluetooth. Nessun valore viene inventato.
+- Mancano segnali diretti per avvii del compressore e portata. La sola
+  differenza di temperatura non determina la potenza.
 
 ## Estensione Asgard
 
 Il modulo `core/sources.py` definisce il confine delle sorgenti. Il decoder
 CN105 e il firmware Asgard non sono incorporati nell'integrazione.
-Un adattatore locale futuro dovrà conservare provenienza, timestamp e
-disponibilità senza sostituire silenziosamente i dati cloud.
+L’adattatore sperimentale usa il [contratto per sensori locali](FONTI_LOCALI.md).
+Le variazioni delle due entità scelte e il cambio di giorno restano indipendenti
+dal coordinatore cloud. I valori locali non riscrivono i report Mitsubishi.
 
 Prima dell'hardware restano da confermare proxy MAC-597IF-E, continuità
 MELCloud Home, dati disponibili in proxy e firmware diagnostico adeguato.
@@ -177,9 +200,9 @@ Audit: [repository Asgard](https://github.com/gekkekoe/esphome-ecodan-hp).
 
 ```powershell
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install aiomelcloudhome==0.3.1 homeassistant==2026.10.4 pytest pytest-asyncio ruff
+.venv/Scripts/python.exe -m pip install aiomelcloudhome==0.3.3 homeassistant==2026.12.3 pytest pytest-asyncio ruff
 .venv/Scripts/python.exe -m pytest -q
-.venv/Scripts/ruff.exe check custom_components tests
+.venv/Scripts/ruff.exe check custom_components tests tools
 .venv/Scripts/python.exe tools/build_release.py
 ```
 
@@ -190,7 +213,7 @@ Non sono prove live contro Mitsubishi, né una verifica completa del frontend
 HA su browser o della gestione dell'impianto fisico. Nessuna scrittura reale
 è stata usata per lo sviluppo.
 
-Autenticazione riutilizzata da `aiomelcloudhome==0.3.1`. Endpoint aggiuntivi
+Autenticazione riutilizzata da `aiomelcloudhome`. Endpoint aggiuntivi
 ricostruiti dall'APK mediante analisi statica e implementati separatamente,
 senza includere codice proprietario decompilato nel pacchetto distribuibile.
 L'APK proviene da un mirror e la firma non è stata confrontata con un

@@ -4,9 +4,10 @@
 
 Servono Home Assistant Core **2026.10.4 o successivo**, HACS e un account
 **MELCloud Home** con la pompa già visibile nell’app Mitsubishi.
-La versione corrente è stata verificata con Core 2026.10.4; i test automatici
-richiedono anche l’ultima stabile: se i due job risolvono lo stesso numero HA,
-resta una sola versione verificata. Non è una promessa per ogni versione futura.
+La candidata 1.0.0-rc.1 è locale. Il catalogo HACS mostra le versioni già
+pubblicate. Per provare lo ZIP su una copia isolata segui la
+[procedura con backup e ripristino](AGGIORNAMENTI.md).
+Le prove locali coprono i Core 2026.10.4 e 2026.12.3.
 [Requisiti completi, browser, account e matrice FTC](REQUISITI_E_COMPATIBILITA.md).
 
 Non servono Asgard, accesso al quadro elettrico o modifiche ai collegamenti.
@@ -15,8 +16,8 @@ stesso non è compresa: consulta la [sua guida ufficiale](https://www.hacs.xyz/d
 
 ### Cosa viene installato automaticamente
 
-Home Assistant installa la libreria Python `aiomelcloudhome` dichiarata
-dall’integrazione e le sue dipendenze. Carica anche il proprio componente
+Home Assistant gestisce la libreria Python `aiomelcloudhome` nella versione
+richiesta dall’integrazione ufficiale `melcloud_home`. Carica anche il componente
 `zeroconf` per la ricerca locale. Non devi installare pacchetti Python a mano.
 Occorrono Internet e un ambiente HA che consenta l’installazione delle
 dipendenze; un errore di rete o permessi può impedirne lo scaricamento.
@@ -54,7 +55,7 @@ Il wizard non cambia temperature, modalità o impostazioni della pompa.
 
 Il wizard controlla gli account della componente ufficiale **MELCloud Home**
 già configurati in questa istanza HA. Se ne trova uno, puoi riutilizzarlo
-senza riscrivere la password: l’indirizzo → mostrato parzialmente mascherato.
+senza riscrivere la password. L’indirizzo viene mostrato parzialmente mascherato.
 Il riuso avviene soltanto dopo la tua scelta.
 
 Cerca anche annunci ESPHome in rete e consulta i dispositivi già registrati
@@ -99,6 +100,54 @@ Se un valore non coincide, conserva il report: menu dell’integrazione →
 non occorre abilitare le modifiche.
 
 ## La plancia Ecodan
+
+### Aggiungere una singola vista
+
+1. Apri **MELCloud Diagnostics → Configura → Aggiungi una vista**.
+2. Seleziona l’unità e una vista. Copia lo YAML generato per quella sola vista.
+3. Nella plancia di destinazione apri la modalità di modifica, crea una vista
+   vuota e usa il suo editor YAML. Incolla e salva. Evita l’editor della
+   configurazione grezza dell’intera plancia. Se il percorso è già utilizzato,
+   cambia il campo `path` nella nuova vista.
+
+| Vista | Come leggerla |
+|---|---|
+| Panoramica | Stato operativo, errori, connessione e ora dell’ultima acquisizione riuscita |
+| Efficienza | COP, kWh, coperture, residui e costo. I dati di oggi sono provvisori. |
+| Cronologia | Minuti osservati per ora, attività miste, lacune e temperature con orari indipendenti |
+| Assistenza | Guasti, motivi delle segnalazioni e stato del Collaudo quando riguarda questa pompa |
+
+Le quattro viste usano schede native di sola lettura. I dati della sessione
+sono visibili quando il sensore `test_for_unit` corrisponde alla pompa. Se
+mancano i sensori per un’intera sezione, il generatore la omette. Ripeti la
+generazione se abiliti nuovi sensori o modifichi gli ID nel registro.
+
+### Interpretare un COP basso
+
+Controlla prima la stessa pompa, la data locale, il momento dell’ultimo report
+e la copertura. Verifica su una giornata conclusa se i kWh sono misurati,
+stimati o di natura non dichiarata. Con 31,38 kWh termici e 19,08 elettrici
+il rapporto è 1,644654… e la vista mostra 1,64. Due valori già arrotondati
+non permettono di ricostruire sempre il rapporto originale.
+
+Confronta riscaldamento e ACS separatamente quando ci sono ore attribuibili.
+Le ore miste rimangono nel residuo. Evita di confrontare direttamente un COP
+giornaliero complessivo con una prestazione nominale a temperatura fissa.
+Guarda temperature esterne, mandata e attività su giorni simili. Un calo
+ripetuto è un’indicazione da controllare. Senza segnali diretti non si
+deducono avvii del compressore, sbrinamenti o interventi delle resistenze.
+
+In **Periodo e tariffe** puoi definire date e prezzi facoltativi. In
+**Recupera lo storico energia** la richiesta riguarda fino a sette giorni
+precedenti. Se il prezzo manca, i kWh restano visibili. **Soglie e avvisi**
+regola le segnalazioni locali. Per condividere soltanto aggregati scegli
+**Riepilogo statistico**, seleziona le regole e autorizza la generazione
+del JSON. Il download del Collaudo resta separato.
+
+Consulta le [entità e i relativi attributi](ENTITA.md) e il
+[contratto delle fonti locali](FONTI_LOCALI.md).
+
+### Preparare la plancia completa
 
 1. Apri **Configura** di MELCloud Diagnostics.
 2. Scegli **Prepara la plancia Ecodan**.

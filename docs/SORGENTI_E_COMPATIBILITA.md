@@ -1,4 +1,14 @@
-# Sorgenti e compatibilità FTC — verifica documentale 30 ottobre 2026
+# Sorgenti e compatibilità FTC
+
+La candidata legge i report energetici e le temperature del circuito dalla
+sessione esistente di MELCloud Home. Vedi [inventario dei dati e confronto con
+MelPump](MELCLOUD_HOME_E_MELPUMP.md). Il [contratto locale](FONTI_LOCALI.md)
+accetta coppie giornaliere esplicitamente selezionate fra i sensori già in HA.
+L’adattatore è sperimentale, disattivato di default e provato solo con dati
+sintetici. Non contiene il firmware Asgard né il decoder del bus.
+
+La documentazione tecnica a monte riassunta sotto è stata esaminata il
+30 ottobre 2026. Le capacità indicate dipendono anche dalla versione del firmware.
 
 ## Come leggere lo stato
 
@@ -15,16 +25,17 @@ Home, controller e singoli parametri hanno prove separate.
 | FTC6 | Implementato, test sintetici | Unknown | Dichiarato, limiti per trasporto/modello | Tool elencato | Compatibilità documentata |
 | FTC7 | Implementato, test sintetici | Unknown | Dichiarato, limiti per trasporto/modello | Tool elencato | Compatibilità documentata |
 
-Per tutte le righe: nessun adattatore ESPHome o importer SD/E-Monitoring operativo
-in MELCloud Diagnostics. Il cloud esistente è implementato, ma la matrice per
-generazione non è verificata. I servizi MELCloud classico e MELCloud Home non
-sono intercambiabili. Il modello ERST20F-VM2E non certifica da solo FTC7.
+Per tutte le righe restano da verificare gli impianti fisici. Non sono presenti
+importatori SD o E-Monitoring. I servizi MELCloud classico e MELCloud Home non
+sono intercambiabili. La sigla del modulo interno non certifica la generazione FTC.
 
 ## MELCloud Home
 
-Letture allowlist `GET /context`, `/monitor/atwunit/{uuid}` e relativo `/errorlog`;
-autenticazione `aiomelcloudhome==0.3.1`. Frequenze precedenti invariate: 60 secondi
-e 15 minuti. La forma delle risposte è verificata soltanto contro i parser e le
+Letture di stato ogni 60 secondi e storico guasti ogni 15 minuti quando
+disponibile. I report di energia e acqua seguono intervalli nominali di 30 e
+10 minuti e si sospendono durante il Collaudo. L’autenticazione usa il
+[client selezionato dal Core](REQUISITI_E_COMPATIBILITA.md).
+La forma delle risposte è verificata soltanto contro i parser e le
 fixture sintetiche del repository: nessuna prova su account reale. HTTP 401
 richiede riautenticazione; 403/404 sullo storico rimangono indistinguibili fra
 endpoint non disponibile e permessi insufficienti. Rate limit e errori non

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc.1] - 2026-12-28
+
+Quattro viste native per pompa, COP con copertura e residui, stato del Collaudo limitato alla sua unità. Aggiungi una vista da Configura. Le plance esistenti restano invariate. Conserva un backup verificato e lo ZIP precedente. Riavvio di Home Assistant richiesto.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista Efficienza con dati sintetici](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v1.0.0-rc.1/docs/images/rc-efficiency.png)
+
 ## [0.9.0] - 2026-12-28
 
 Contratto per due sensori ESPHome di energia giornaliera. Associazione esplicita e facoltativa, cambio della coppia completa in caso di indisponibilità e provenienza visibile. Nessuna scrittura sul bus, nessuna compatibilità hardware presunta.

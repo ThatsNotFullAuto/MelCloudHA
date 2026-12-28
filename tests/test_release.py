@@ -18,7 +18,7 @@ from packaging.version import Version
 
 from tools.publish_release import publish, release_plan, version_metadata
 
-TAG = "v0.9.0"
+TAG = "v1.0.0-rc.1"
 SHA = "a" * 40
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,6 +82,7 @@ def test_version_is_equivalent_for_python_homeassistant_and_tag(packages):
     assert project["project"]["version"] == TAG[1:].replace("-rc.", "rc")
     assert Version(manifest["version"]) == Version(project["project"]["version"])
     assert AwesomeVersion(manifest["version"]).valid and not AwesomeVersion(manifest["version"]).beta
+    assert AwesomeVersion(manifest["version"]).release_candidate == ("-rc." in TAG)
     assert AwesomeVersion("0.5.1") < AwesomeVersion(manifest["version"]) == AwesomeVersion(TAG[1:])
     metadata, assets, notes = release_plan(TAG, dist=packages)
     assert metadata["prerelease"] == ("-rc." in TAG)
@@ -189,6 +190,7 @@ def test_release_contains_all_authentic_screenshots(packages):
         "diagnostics-collaudo-complete.png", "diagnostics-collaudo-partial.png",
         "diagnostics-collaudo-interrupted.png", "diagnostics-collaudo-running-mobile.png",
         "diagnostics-collaudo-running-mobile-dark.png", "diagnostics-collaudo-running-dark.png",
+        "rc-overview-mobile.png", "rc-efficiency.png", "rc-history-dark.png", "rc-support.png",
     }
     assert {p.name for p in (ROOT / "docs/images").glob("*.png")} == names
     with zipfile.ZipFile(packages / f"melcloud-diagnostics-{TAG[1:]}.zip") as archive:

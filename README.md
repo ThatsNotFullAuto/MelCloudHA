@@ -5,12 +5,49 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.9.0 — Ecodan e fonti locali facoltative.**
+**1.0.0-rc.1 · candidata locale per prove isolate.** La versione stabile
+è rinviata. Le prove usano dati sintetici con Home Assistant Core 2026.10.4 e
+2026.12.3 e Frontend 20261125.7. Restano da verificare la combinazione con
+Home Assistant OS 18.4 e Supervisor 2026.12.4, l’app e l’impianto.
 
-Il percorso solo cloud rimane completo. **Fonti locali sperimentali** consente
-di associare esplicitamente due sensori HA conformi al [contratto dei kWh di
-ieri](docs/FONTI_LOCALI.md). L’adattatore è disattivato di default. Le prove
-usano dati sintetici. Nessuna verifica su hardware ESPHome o Asgard.
+## Come iniziare
+
+- **Candidata locale** · Segui la [procedura di aggiornamento e ripristino](docs/AGGIORNAMENTI.md).
+  Conserva il backup verificato e lo ZIP precedente. Confronta il file scelto
+  con `SHA256SUMS`. La candidata non è pubblicata su HACS.
+- **Versioni pubblicate** · In HACS aggiungi il repository personalizzato
+  `https://github.com/ThatsNotFullAuto/MelCloudHA` nella categoria Integrazione.
+  Dopo il riavvio apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**.
+  Per un aggiornamento conserva la voce esistente.
+- **Account** · Occorre un’unità aria-acqua già visibile in MELCloud Home.
+  Puoi autorizzare il riuso dell’account configurato nell’integrazione ufficiale.
+  Lascia al Core la scelta della versione di `aiomelcloudhome`.
+  [Requisiti e compatibilità](docs/REQUISITI_E_COMPATIBILITA.md) · [Guida utente](docs/GUIDA_UTENTE.md).
+
+## Quattro viste native
+
+Apri **Configura → Aggiungi una vista**. Scegli una pompa e copia lo YAML
+nell’editor della singola vista vuota. Le plance esistenti rimangono invariate.
+Le viste usano gli ID del registro e non contengono pulsanti di comando.
+
+| Vista | Cosa controllare |
+|---|---|
+| [Panoramica su telefono](docs/images/rc-overview-mobile.png) | Modalità, errore attivo, stato cloud e ora dell’ultima lettura |
+| [Efficienza](docs/images/rc-efficiency.png) | COP complessivo e per servizio, kWh, stime, coperture e costi |
+| [Cronologia in tema scuro](docs/images/rc-history-dark.png) | Ore miste, intervalli mancanti, temperature e differenza tra mandata e ritorno |
+| [Assistenza](docs/images/rc-support.png) | Registro guasti, motivi degli avvisi e Collaudo della pompa selezionata |
+
+![Vista Efficienza con dati sintetici nel frontend di Home Assistant](docs/images/rc-efficiency.png)
+
+Nell’esempio sintetico il consumo elettrico è 10 kWh. Di questi, 6 vanno al
+riscaldamento e 2 all’acqua calda sanitaria (ACS). Restano 2 kWh senza
+attribuzione sicura. Il calore totale è 32 kWh, quindi il COP complessivo è
+3,20 e la copertura dell’attribuzione è 80%. Per il giorno precedente si
+conoscono i totali, ma mancano elementi per ripartirli fra i due servizi.
+
+## Leggere e conservare i risultati
+
+### Avvisi e riepilogo
 
 In **Configura → Soglie e avvisi** puoi attivare le notifiche locali di Home
 Assistant. Di base restano spente. Guarda prima le prove nei cinque sensori
@@ -24,6 +61,8 @@ La deduplicazione per unità e regola vale fino al riavvio o alla ricarica
 dell'integrazione. Al rientro la notifica viene chiusa. La sola sospensione
 non prova il rientro. **Riepilogo statistico** genera un JSON da copiare solo
 dopo selezione e consenso, senza trasmissioni né modifiche al Collaudo.
+
+### Periodi e tariffe
 
 In **Configura → Periodo e tariffe** scegli due date incluse oppure lascia entrambe
 vuote. Puoi inserire una riga per decorrenza nel formato `AAAA-MM-GG prezzo valuta`.
@@ -42,6 +81,8 @@ L’archivio separato `.storage/melcloud_diagnostics.energy.<entry_id>` conserva
 90 giorni di dettaglio e i riepiloghi del mese in corso e dei 23 precedenti.
 Se risulta illeggibile, conserva il file e ripristina il backup coerente ad HA fermo.
 Le letture correnti e il registro guasti proseguono.
+
+### Origine dei dati e precisione
 
 [Disponibilità dei dati e confronto con MelPump](docs/MELCLOUD_HOME_E_MELPUMP.md).
 L’integrazione usa la sessione Mitsubishi già aperta. Nessuna chiamata a MelPump.
@@ -62,145 +103,32 @@ kWh e spiega il motivo negli attributi. Uno scarto superiore a 0,051 kWh tra tot
 e ore è segnalato. La tolleranza preesistente ammette l’arrotondamento del report.
 Controlla le automazioni con confronti numerici esatti e gestisci lo stato sconosciuto.
 
-Le [temperature del circuito](docs/RELEASE_051.md) hanno orari indipendenti. Il COP giornaliero è il rapporto tra energia termica ed elettrica del report e può basarsi su stime.
-Un report utente è stato analizzato offline per una singola unità. Restano
-non verificate accuratezza fisica, causa P1 e compatibilità di tutti gli impianti.
-Frontend verificato su HA Core **2026.10.4**; versioni CI effettive nei workflow.
+### Fonti locali facoltative
 
-## Inizia da qui
+**Fonti locali sperimentali** consente di associare due sensori HA conformi
+al [contratto dei kWh di ieri](docs/FONTI_LOCALI.md). L’adattatore è disattivato
+di default e funziona in sola lettura. Se uno dei due sensori viene meno, il
+COP locale perde la validità anche durante un’interruzione del cloud.
+Le prove sono sintetiche. Nessuna verifica su hardware ESPHome o Asgard.
 
-- [Collaudo diagnostico guidato](docs/COLLAUDO_GUIDATO.md): sessioni da 20/60 minuti,
-  barra reale, timer, stop locale e rapporto tecnico esportabile.
-- [Requisiti e compatibilità](docs/REQUISITI_E_COMPATIBILITA.md): versioni software,
-  account, browser e stato effettivo del supporto FTC4–FTC7.
+### Collaudo e controlli manuali
 
-- [Energia, limiti dei dati, aggiornamento e ritorno alla 0.4.1](docs/RELEASE_050.md).
+Il [Collaudo guidato](docs/COLLAUDO_GUIDATO.md) dura 20 o 60 minuti e richiede
+i controlli manuali spenti. Il rapporto descrive ciò che si è potuto osservare.
+Un codice P1 da solo non ne dimostra la causa.
 
-- [Installazione HACS e prima configurazione guidata](docs/GUIDA_UTENTE.md).
-- [Plancia Ecodan: stato, temperature e guasti](docs/GUIDA_UTENTE.md#la-plancia-ecodan).
-- [Aggiornamenti, changelog e conservazione dei dati](docs/AGGIORNAMENTI.md).
-- [Debug guidato e report per l’assistenza](docs/DEBUG.md).
-- [Changelog](CHANGELOG.md) e [release scaricabili](https://github.com/ThatsNotFullAuto/MelCloudHA/releases).
-- [Limiti e dettagli tecnici](docs/DETTAGLI_TECNICI.md).
+Le modifiche manuali già previste restano facoltative e richiedono permesso
+separato, riepilogo, due conferme e ricontrollo. Nessun reset, modifica
+automatica o reinvio dopo un timeout. La mandata resta esclusa dalle scritture.
 
-## Installa da HACS
+## Riferimenti
 
-In **HACS → menu ⋮ → Repository personalizzate**, aggiungi:
+- [Entità, unità e attributi](docs/ENTITA.md) · [Dettagli tecnici](docs/DETTAGLI_TECNICI.md) · [Verifiche locali della candidata](docs/VALIDAZIONE_RC.md)
+- [Compatibilità FTC4–FTC7](docs/SORGENTI_E_COMPATIBILITA.md) · [Modello dei dati](docs/MODELLO_DIAGNOSTICO.md) · [Guida P1](docs/GUIDA_DIAGNOSTICA.md)
+- [Debug e assistenza](docs/DEBUG.md) · [Validatore offline](docs/VALIDAZIONE_DATI_CLOUD.md) · [Procedura di collaudo cloud](docs/COLLAUDO_MELCLOUD_HOME.md)
+- [Note delle versioni](https://github.com/ThatsNotFullAuto/MelCloudHA/blob/main/CHANGELOG.md) · [Release pubblicate](https://github.com/ThatsNotFullAuto/MelCloudHA/releases)
+- [Schermate storiche del Collaudo 0.4.0](docs/SCREENSHOT_COLLAUDO.md) · [Verifica precedente](docs/VERIFICA_FRONTEND_2026-10-30.md)
 
-```text
-https://github.com/ThatsNotFullAuto/MelCloudHA
-```
-
-Scegli categoria **Integrazione**, scarica **MELCloud Diagnostics** e riavvia
-Home Assistant quando richiesto. Poi apri **Impostazioni → Dispositivi e
-servizi → Aggiungi integrazione → MELCloud Diagnostics**.
-
-Il wizard cerca account MELCloud Home già presenti in HA, propone il loro
-riuso, cerca eventuali candidati locali ESPHome/Asgard e ti fa scegliere le
-pompe associate all’account Mitsubishi. Non devi conoscere l’indirizzo IP.
-I candidati in rete non sono identificazioni certe della MAC-597IF-E.
-
-## Requisiti e compatibilità
-
-- **Home Assistant Core ≥2026.10.4**, Python **≥3.14.2** nell'ambiente HA.
-- **HACS** per l'installazione descritta; Internet e account **MELCloud Home**
-  con unità aria-acqua già visibile nell'app. MELCloud classico non è intercambiabile.
-- HA installa il client `aiomelcloudhome` della propria integrazione MELCloud Home
-  anche se l’integrazione ufficiale non è configurata. Nessun hardware aggiuntivo
-  o plugin frontend richiesto; per il Collaudo i controlli manuali devono essere spenti.
-- Verificato su HA 2026.10.4, Python 3.14.3 e Chromium, anche viewport smartphone.
-  FTC4–FTC7 hanno un modello testato sinteticamente, non compatibilità cloud/hardware
-  certificata. [Matrice completa e limiti](docs/REQUISITI_E_COMPATIBILITA.md).
-
-## Cosa ottieni
-
-La 0.4.1 corregge le assenze dichiarate nel report: un campo presente senza
-valore utilizzabile non diventa automaticamente assente nel cloud. Schema 1,
-contatori normalizzati, ID e journal sono conservati. I metadati aggregati non
-certificano la corrispondenza temporale fra ogni frame e ogni lettura.
-Le etichette esplicite come `ftC7` sono riconosciute come `FTC7`, senza dedurre
-capacità aggiuntive e senza cambiare il testo originale del sensore.
-
-Temperature e impostazioni osservabili, stato operativo, codice guasto,
-storico errori quando disponibile, ricorrenze P1, report esportabili e una
-plancia nativa adatta a telefono e computer, senza schede aggiuntive.
-La 0.4.0 aggiunge sessioni guidate, verifiche automatiche dei dati e inventario
-delle informazioni mancanti. Il rapporto aiuta a ricostruire ciò che è osservabile,
-senza sostituire la diagnostica di servizio FTC o l'app Mitsubishi.
-
-Le modifiche sono **opzionali e manuali**: permesso separato, riepilogo prima/dopo,
-**due conferme**, scadenza e ricontrollo dei valori. Nessun comando dalla plancia,
-nessun reset e nessun reinvio automatico dopo un timeout. La mandata resta
-esclusa dalle scritture nella prima versione.
-
-## Screenshot dell'interfaccia
-
-**Frontend Home Assistant reale, alimentato esclusivamente da dati sintetici.**
-Catture della v0.4.0 su HA 2026.10.4. Le immagini non dimostrano
-un collaudo con account Mitsubishi o impianto reale.
-
-![Plancia Home Assistant con dati sintetici](docs/images/dashboard-preview.png)
-
-| Configurazione guidata | Assistenza e report |
-|---|---|
-| [![Wizard reale con account demo](docs/images/wizard-preview.png)](docs/images/wizard-preview.png) | [![Assistenza nel frontend reale](docs/images/support-preview.png)](docs/images/support-preview.png) |
-
-Apri un’immagine per vederla più grande. Nessun account o dato reale è mostrato.
-
-### Collaudo diagnostico
-
-![Collaudo in esecuzione nel frontend HA con dati sintetici](docs/images/diagnostics-collaudo-running.png)
-
-| Avvio e durata | Completamento | Risultato parziale |
-|---|---|---|
-| [Avvio](docs/images/diagnostics-collaudo-start.png) | [Completato](docs/images/diagnostics-collaudo-complete.png) | [Errore di persistenza simulato](docs/images/diagnostics-collaudo-partial.png) |
-
-Disponibili anche le catture [smartphone](docs/images/diagnostics-collaudo-running-mobile.png),
-[tema scuro](docs/images/diagnostics-collaudo-running-mobile-dark.png) e
-[stop manuale](docs/images/diagnostics-collaudo-interrupted.png).
-La barra legge il sensore effettivo; il tempo è accelerato soltanto nel backend
-demo per rendere ripetibili le prove. [Procedura di rigenerazione](docs/SCREENSHOT_COLLAUDO.md)
-e [risultati della verifica frontend](docs/VERIFICA_FRONTEND_2026-10-30.md).
-
-## Aggiornamenti
-
-Le release numerate su GitHub alimentano gli aggiornamenti HACS, con changelog
-e indicazione del riavvio. Aggiorna l’installazione esistente: non eliminarla e
-ricrearla. Entità, credenziali e storico hanno identificativi/formati stabili;
-le plance esistenti non vengono sovrascritte. Vedi la [procedura completa](docs/AGGIORNAMENTI.md).
-
-## Progetto indipendente
-
-Non è un’integrazione ufficiale Mitsubishi o Home Assistant. L’icona è un
-emblema originale: casa azzurra, richiamo ai tre diamanti e segnale diagnostico;
-non riutilizza il logo ufficiale Home Assistant.
-Non sono inclusi APK, codice proprietario decompilato, credenziali o dati di un impianto reale.
-
-I test automatici usano risposte sintetiche. L'analisi offline di un report utente
-aggiunge evidenza circoscritta sulle letture, senza certificare tutti gli account
-o il funzionamento fisico. Leggere P1 non ne dimostra la causa.
-
-## Fondamenta FTC4–FTC7 nella 0.3.0
-
-Il modello comune conserva valore, unità, fonte, generazione dichiarata,
-disponibilità e timestamp. Il report aggiunge `normalized_telemetry`; le entità,
-gli ID e il registro esistenti restano compatibili. Non aggiunge interrogazioni
-cloud o comandi. La 0.2.1 resta disponibile come precedente versione stabile.
-
-FTC4, FTC5, FTC6 e FTC7 sono rappresentabili nel modello: questo **non certifica
-il trasporto MELCloud Home su ogni generazione**. ESPHome/CN105 e importazione
-dei report Mitsubishi hanno soltanto contratti di estensione; nessun adattatore
-locale o decoder SD/Bluetooth è operativo. Nessuna prova su impianto reale.
-
-Consulta la [matrice e le fonti](docs/SORGENTI_E_COMPATIBILITA.md), il
-[modello tecnico](docs/MODELLO_DIAGNOSTICO.md), la
-[guida P1](docs/GUIDA_DIAGNOSTICA.md) e il
-[rapporto di questo ciclo](docs/AUDIT_FTC_2026-10-30.md).
-
-Il consolidamento incluso nella 0.3.0 aggiunge persistenza atomica verificata,
-recupero dei commit in attesa e test di interruzione. Le notifiche HA restano
-senza ricevuta; il registro persistente è la fonte per il recupero degli eventi.
-Sono disponibili la [procedura di collaudo cloud](docs/COLLAUDO_MELCLOUD_HOME.md),
-il [validatore offline](docs/VALIDAZIONE_DATI_CLOUD.md) e il
-[rapporto di affidabilità](docs/AFFIDABILITA_E_COLLAUDO.md). Il collaudo reale
-non è stato eseguito e richiederà autorizzazione separata.
+Progetto indipendente da Mitsubishi e Home Assistant. L’icona è un emblema
+originale. Le prove sintetiche orientano l’interpretazione dei report. La
+verifica fisica richiede misure indipendenti.

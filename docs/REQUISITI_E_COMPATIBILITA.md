@@ -1,23 +1,23 @@
-# Requisiti e compatibilità — v0.4.1
+# Requisiti e compatibilità · 1.0.0-rc.1
 
-Questa pagina distingue requisiti del software, verifiche automatiche/frontend
-e compatibilità con un impianto reale. **Un report utente è stato analizzato
-offline per una singola unità.** Questa evidenza non è una validazione fisica
-indipendente né una certificazione di tutte le installazioni FTC.
-La 0.4.1 conserva i requisiti e il formato schema 1 della 0.4.0.
+**Candidata locale, stabile rinviata.** La combinazione prevista è Home
+Assistant OS 18.4, Supervisor 2026.12.4, Core 2026.12.3 e Frontend 20261125.7.
+Le prove locali eseguono il Core e il frontend indicati su Windows con dati
+sintetici. Mancano la verifica sulla piattaforma OS e Supervisor completa,
+il confronto con l’app Mitsubishi e l’osservazione sul campo.
 
 ## Requisiti per installare e usare l'integrazione
 
 | Elemento | Requisito | Evidenza e limite |
 |---|---|---|
-| Home Assistant Core | **2026.10.4 o successivo** | Minimo dichiarato in `hacs.json`; verificato su 2026.10.4. Le versioni future richiedono test, non sono garantite automaticamente |
-| Python | **≥3.14.2** nell'ambiente di HA | Vincolo `pyproject.toml`; test locali con 3.14.3. HA OS/Container gestiscono il proprio Python: non cambiarlo manualmente |
+| Home Assistant Core | **2026.10.4 o successivo** | Minimo dichiarato in `hacs.json`. Le versioni future richiedono altre prove. |
+| Python | **≥3.14.2** nell'ambiente di HA | Prove con 3.14.11. HA OS e Container gestiscono il proprio Python. |
 | HACS | Necessario per il percorso di installazione/aggiornamento descritto | Repository personalizzata di tipo Integrazione, asset `melcloud_diagnostics.zip`. Non è stato stabilito un ulteriore numero minimo HACS |
-| Libreria cloud | **aiomelcloudhome==0.3.1** | Installata da HA tramite manifest; nessuna nuova dipendenza runtime nella 0.4.0 |
+| Libreria cloud | `aiomelcloudhome` | HA usa la versione richiesta dal componente ufficiale incluso nel Core. Non forzare una versione manualmente. |
 | Account | **MELCloud Home**, con unità aria-acqua visibile nell'app | MELCloud classico non è un trasporto intercambiabile. Guest buildings non supportati; permessi e risposte reali ancora da verificare |
 | Connessione | HA deve poter raggiungere il servizio Mitsubishi tramite HTTPS e risolverne il DNS | Internet serve anche per scaricare integrazione/dipendenze. Nessun port forwarding o IP della pompa richiesto |
 | Adattatore Mitsubishi | Unità già funzionante nel servizio MELCloud Home | Non esiste una lista di adattatori certificata da questo progetto; il modello del controller non dimostra da solo il supporto cloud |
-| Interfaccia | Browser compatibile con il frontend della propria versione HA | Verificato Chromium 156.0.8078.4, italiano, temi chiaro/scuro; altre versioni/browser non verificati qui |
+| Interfaccia | Browser compatibile con HA | Edge, italiano e inglese, temi chiaro e scuro, desktop e telefono emulato |
 | Hardware aggiuntivo | **Nessuno** | Asgard, ESPHome, MQTT e strumenti Mitsubishi non sono richiesti |
 
 HACS e il riavvio di Home Assistant sono passaggi dell'installazione. Non servono
@@ -50,6 +50,31 @@ storage arresta il solo Collaudo: dopo un crash sono garantibili soltanto i dati
 già confermati, nei limiti del disco e del backup. Vedi [isolamento](COLLAUDO_GUIDATO.md).
 
 ## Compatibilità verificata del software
+
+| Core | Client previsto dal Core | Prova separata con client 0.3.1 |
+|---|---|---|
+| 2026.10.4 | 0.3.0 | Suite del componente personalizzato |
+| 2026.12.3 | 0.3.3 | Suite del componente personalizzato. Le piattaforme ufficiali richiedono una versione più recente. |
+
+Il manifest usa `after_dependencies` per `melcloud_home`. Il componente
+ufficiale può essere configurato in parallelo. Le prove di convivenza usano
+i client previsti dal rispettivo Core, preinstallati. La versione 0.3.1 non
+espone `ATWOperationMode.LEGIONELLA_PREVENTION`, utilizzato dai sensori
+ufficiali del Core 2026.12.3. La risoluzione automatica delle dipendenze in
+una nuova installazione HA OS resta da controllare.
+
+Il banco prova avvia istanze temporanee di Home Assistant con due unità
+sintetiche e risposte simulate. Controlla installazione, aggiornamento,
+ripristino con backup, ID, storico, permessi, plance e rimozione. Il frontend
+nativo 20261125.7 presenta le viste in Edge con registro e risposte WebSocket
+simulate. Sono inclusi i formati 1440 × 1000 e 390 × 844. Non sono stati
+provati un telefono fisico, l’app Companion o l’accesso a un account reale.
+
+Per la stabile mancano anche una giornata conclusa con riscaldamento e ACS e
+sette giorni consecutivi della candidata su un impianto autorizzato. La
+procedura di [ripristino](AGGIORNAMENTI.md) richiede un backup verificato.
+
+### Verifiche storiche precedenti alla candidata
 
 | Ambito | Verifica effettiva | Cosa non dimostra |
 |---|---|---|

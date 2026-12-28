@@ -1,8 +1,55 @@
 # Aggiornamenti senza riconfigurare l’impianto
 
-## Release 0.4.0
+## Candidata 1.0.0-rc.1
 
-Per l'aggiornamento corrente usare la [guida 0.4.1](RELEASE_041.md). HACS può
+La candidata è disponibile solo come pacchetto locale di prova. HACS continua
+a proporre le versioni pubblicate. Le indicazioni sui tag più avanti descrivono
+il processo di distribuzione del progetto.
+
+1. Prima di intervenire sull’istanza di prova, conserva lo ZIP della versione
+   installata e un backup verificato di Home Assistant che includa configurazione,
+   registro delle entità, plance, Recorder, storico dei guasti, archivio energia e
+   Collaudo. I backup possono contenere segreti. Tienili fuori dal repository.
+2. Controlla il digest del pacchetto confrontandolo con la relativa riga di
+   `SHA256SUMS`. Lo ZIP completo contiene la cartella
+   `custom_components/melcloud_diagnostics`. Lo ZIP destinato a HACS contiene
+   direttamente il suo contenuto. Non annidare due copie del componente.
+3. Ad HA fermo sostituisci solo la cartella del componente personalizzato con
+   quella della versione scelta. Preserva la voce configurata e i dati in
+   `.storage`. Non sovrapporre i file a quelli di una versione diversa.
+4. Riavvia e verifica versione, unità, permessi, ID rinominati, letture,
+   storico, plance e ultimo Collaudo. Controlla che l’app Mitsubishi sia ancora
+   utilizzabile. Non provocare guasti o variazioni per fare la prova.
+5. Se il problema riguarda solo i sensori opzionali, disattiva la coppia in
+   **Configura → Fonti locali sperimentali**. Per un ritorno completo, usa ad
+   HA fermo la versione precedente e il backup coerente dello stesso momento.
+   Riavvia e ripeti i controlli. Il ripristino riporta i dati alla data del
+   backup. Prima conserva separatamente eventuali dati successivi da recuperare.
+
+Le prove automatiche partono dalla 0.5.1 e dalla 0.9.0. Per ciascuna installano
+gli ZIP in directory temporanee e ripristinano insieme codice e dati precedenti.
+La retrocompatibilità di una vecchia versione con archivi modificati dalla
+candidata non è stata provata. Una plancia creata dopo il backup può richiedere
+entità assenti nella versione precedente.
+
+### Cambiamenti osservabili
+
+| Versione | Novità | Cosa verificare dopo il riavvio |
+|---|---|---|
+| 0.5.2 | COP senza doppio arrotondamento, ore coerenti | Automazioni che confrontano valori numerici esatti o incontrano dati mancanti |
+| 0.6.0 | Riscaldamento, ACS, residui, temperature e ΔT | Copertura e sincronizzazione dei campioni |
+| 0.7.0 | Archivio locale e tariffe facoltative | Primo dato disponibile, giorni completi e valute |
+| 0.8.0 | Regole e riepilogo su consenso | Notifiche inizialmente disattivate, nessun allarme tecnico dedotto |
+| 0.9.0 | Fonti locali sperimentali | Associazioni esplicite, nessun riuso di sensori tra unità o account |
+| 1.0.0-rc.1 | Quattro viste native aggiungibili | Plance esistenti invariate, visibilità del Collaudo per unità |
+
+La stabile è rinviata. Vedi [compatibilità e limiti delle prove](REQUISITI_E_COMPATIBILITA.md).
+
+## Versioni precedenti
+
+### Release 0.4.1 e 0.4.0
+
+Per il passaggio alla 0.4.1 usare la [guida 0.4.1](RELEASE_041.md). HACS può
 rilevare la release ordinaria ai propri controlli periodici; se non compare,
 aggiornare le informazioni o scegliere Scarica di nuovo → v0.4.1. Riavvio HA
 richiesto, senza eliminare account o configurazioni. Schema 1 e journal invariati;
@@ -18,7 +65,7 @@ La 0.3.0 resta disponibile per il ripristino; downgrade su impianto reale non
 collaudato, conservare backup coerente. La CI registra la versione HA risolta
 per ciascun job: pinned/latest uguali non costituiscono due versioni verificate.
 
-## Release 0.3.0
+### Release 0.3.0
 
 Seguire la [guida 0.3.0](RELEASE_030.md) per aggiornare dal normale canale
 HACS. Tag v0.3.0, manifest/costante/Python 0.3.0. Riavvio HA richiesto,
