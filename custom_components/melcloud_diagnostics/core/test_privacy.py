@@ -50,6 +50,9 @@ CANDIDATES = (
     "SensorSource",
 )
 UNIT_FIELDS = ("settings", "capabilities", "isConnected", "isInError", "rssi", "ftcModel")
+EXCLUDED_UNIT_FIELDS = frozenset(
+    ("id", "name", "givenDisplayName", "address", "email", "latitude", "longitude")
+)
 FAULT_FIELDS = ("timestamp", "errorCode", "clearedTimestamp")
 MAX_SCHEMA_FIELDS = 128
 MAX_INSPECT_ITEMS = 128
@@ -141,6 +144,7 @@ def bounded_snapshot(snapshot):
 
     return replace(
         snapshot,
+        technical_fields=None,
         settings={key: scalar(snapshot.settings.get(key)) for key in PARAMETERS},
         capabilities={key: scalar(snapshot.capabilities.get(key)) for key in CAPABILITIES},
         ftc_model=snapshot.ftc_model
@@ -285,18 +289,9 @@ class SchemaInspector:
             raw = selected
         if operation in ("account_context", "unit_snapshot") and isinstance(raw, dict):
             # Identity/location/free text excluded even from name aliases.
-            excluded = {
-                "id",
-                "name",
-                "givenDisplayName",
-                "address",
-                "email",
-                "latitude",
-                "longitude",
-            }
             truncated += max(0, len(raw) - MAX_INSPECT_ITEMS)
             for name in islice(raw, MAX_INSPECT_ITEMS):
-                if name not in excluded:
+                if name not in EXCLUDED_UNIT_FIELDS:
                     field("unit", name, raw[name], (*UNIT_FIELDS, *CANDIDATES), "Snapshot.parse")
             settings = raw.get("settings")
             if isinstance(settings, list):

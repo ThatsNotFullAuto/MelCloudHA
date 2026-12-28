@@ -1,12 +1,14 @@
 """Project the journal and current cloud readings onto the shareable HA report."""
 
+import time
+from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 from platform import python_version
 from uuid import UUID, uuid4
 
-from .const import VERSION
+from .const import DOMAIN, VERSION
 from .core.cloud_telemetry import TEMPERATURE_FIELDS, cloud_observations
 from .core.control import FIELDS
 from .core.journal import OBSERVED, WATCHED
@@ -214,6 +216,86 @@ def _support(coordinator, aliases):
         reference = uuid4()
     result["report_id"] = str(reference)
     return result
+
+
+def _technical_snapshot(snapshot):
+    if snapshot.technical_fields is None:
+        return {"status": "unavailable", "fields": []}
+    age = datetime.now(UTC) - snapshot.observed_at
+    status = "ok"
+    if not timedelta(0) <= age <= timedelta(seconds=180):
+        status = "stale"
+    elif snapshot.connected is not True:
+        status = "offline" if snapshot.connected is False else "connection_unknown"
+    return {
+        "status": status,
+        "observed_at": snapshot.observed_at.isoformat(),
+        "connected": snapshot.connected,
+        **deepcopy(snapshot.technical_fields),
+    }
+
+
+async def async_get_device_diagnostics(hass, config_entry, device):
+    """Admin download for one selected ATW, separate from the stored test export."""
+    runtime = getattr(config_entry, "runtime_data", None)
+    units = [value for domain, value in device.identifiers if domain == DOMAIN]
+    if len(units) != 1 or runtime is None:
+        return {"status": "unavailable"}
+    identifier = units[0]
+    selected = config_entry.data.get("unit_ids")
+    snapshot = (runtime.data or {}).get(identifier)
+    if (
+        snapshot is None
+        or snapshot.id != identifier
+        or snapshot.source != "melcloud_home"
+        or (selected is not None and identifier not in selected)
+    ):
+        return {"status": "unavailable"}
+    reader = runtime.reader
+    monitor = {"status": "unavailable", "fields": []}
+    report = {
+        "version": VERSION,
+        "historical_alias_mapping": "not_retained",
+        "context": _technical_snapshot(snapshot),
+        "reports": deepcopy(reader.report_fields.get(identifier, {})),
+        "monitor": monitor,
+    }
+    if not runtime.last_update_success:
+        report["context"]["status"] = "stale"
+    if report["context"]["status"] != "ok":
+        return report
+    if runtime.test_manager and runtime.test_manager.active:
+        monitor["status"] = "test_active"
+        return report
+    # Reserve the slot before awaiting authentication, including concurrent downloads.
+    now = time.monotonic()
+    cooldown = getattr(runtime, "_technical_downloads", None)
+    if cooldown is None:
+        runtime._technical_downloads = cooldown = {}
+    if now < cooldown.get(identifier, 0):
+        monitor["status"] = "cooldown"
+        return report
+    cooldown[identifier] = now + 60
+
+    def guard():
+        if runtime.test_manager and runtime.test_manager.active:
+            monitor["status"] = "test_active"
+            raise PermissionError("Test active")
+        if (
+            getattr(config_entry, "runtime_data", None) is not runtime
+            or not runtime.last_update_success
+            or _technical_snapshot((runtime.data or {})[identifier])["status"] != "ok"
+        ):
+            raise PermissionError("Unit unavailable")
+
+    try:
+        current = await reader.read_unit(identifier, datetime.now(UTC), diagnostic_guard=guard)
+    except Exception:
+        # A failed GET is not evidence that the unit has no matching fields.
+        return report
+    if current.id == identifier and current.source == "melcloud_home":
+        report["monitor"] = _technical_snapshot(current)
+    return report
 
 
 async def async_get_config_entry_diagnostics(hass, entry):

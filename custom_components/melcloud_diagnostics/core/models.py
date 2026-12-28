@@ -1,7 +1,7 @@
 """Normalize only observed fields; absence is never a zero or a healthy state."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -78,9 +78,12 @@ class Snapshot:
     ftc_model: str | None
     source: str = "melcloud_home"
     time_zone: str | None = None
+    technical_fields: dict | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def parse(cls, raw: dict, now: datetime) -> "Snapshot":
+        from .field_diagnostics import inspect_unit
+
         if not isinstance(raw, dict) or not isinstance(raw.get("settings"), list):
             raise DataError("Invalid unit snapshot")
         settings = {}
@@ -112,6 +115,7 @@ class Snapshot:
             number(raw.get("rssi")),
             str(raw["ftcModel"]) if raw.get("ftcModel") is not None else None,
             time_zone=raw.get("timeZone") if isinstance(raw.get("timeZone"), str) else None,
+            technical_fields=inspect_unit(raw),
         )
 
 

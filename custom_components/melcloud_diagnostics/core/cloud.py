@@ -4,7 +4,7 @@ import asyncio
 import logging
 import re
 import time
-from datetime import UTC
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from math import ceil
 from typing import Any
@@ -13,6 +13,7 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from aiomelcloudhome.exceptions import MelCloudHomeAuthenticationError
 
 from .energy import REPORT_PATH, parse_day, report_params
+from .field_diagnostics import inspect_report
 from .health import DiagnosticHealth
 from .models import DataError, Fault, Snapshot, unit_id
 from .water import WATER_PATH, parse_water, water_params
@@ -81,6 +82,23 @@ class CloudReader:
         self._water_retry = 0.0
         self.health = health if health is not None else DiagnosticHealth()
         self.schema_observer = None
+        self.report_fields = {}
+
+    def _remember_series(self, identifier, kind, raw, *, day=None):
+        """Only series metadata for the last water report and two newest energy dates."""
+        try:
+            fields = inspect_report(raw, identifier)
+            fields["received_at"] = datetime.now(UTC).isoformat()
+            inventory = self.report_fields.setdefault(identifier, {})
+            if day is None:
+                inventory[kind] = fields
+            else:
+                days = inventory.setdefault(kind, {})
+                days[day.isoformat()] = fields
+                if len(days) > 2:
+                    del days[min(days)]
+        except Exception:
+            LOGGER.debug("Series inventory unavailable; cloud reading continues")
 
     def _check_backoff(self, path: str) -> None:
         now = time.monotonic()
@@ -124,7 +142,9 @@ class CloudReader:
                 raw = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError):
             raise CloudError("Energy report unavailable") from None
-        return parse_day(raw, day, zone, identifier=params["unitId"])
+        result = parse_day(raw, day, zone, identifier=params["unitId"])
+        self._remember_series(params["unitId"], "energy", raw, day=day)
+        return result
 
     async def water_report(self, identifier, now, zone):
         """One fixed read-only request for both temperatures, isolated from controls."""
@@ -147,7 +167,9 @@ class CloudReader:
                 raw = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError):
             raise CloudError("Water report unavailable") from None
-        return parse_water(raw, now, zone, identifier=params["unitId"])
+        result = parse_water(raw, now, zone, identifier=params["unitId"])
+        self._remember_series(params["unitId"], "water", raw)
+        return result
 
     async def _request(
         self, path: str, *, payload: dict | None = None, writer: bool = False, authorize=None
@@ -176,7 +198,8 @@ class CloudReader:
         elapsed = (time.monotonic() - started) * 1000
         self.health.record(operation, "success", elapsed)
         LOGGER.debug("Cloud request completed: operation=%s elapsed_ms=%.1f", operation, elapsed)
-        if not writer and self.schema_observer is not None:
+        # A guarded device download must stay outside any concurrent diagnostic test.
+        if not writer and authorize is None and self.schema_observer is not None:
             try:
                 identifier = path.split("/")[3] if path.startswith("/monitor/atwunit/") else None
                 self.schema_observer(operation, result, identifier)
@@ -199,8 +222,8 @@ class CloudReader:
             raise PermissionError("Endpoint outside diagnostic allowlist")
         # All callers construct paths internally from canonical UUIDs.
         token = await self._access(path)
-        if writer:
-            # Authentication can await for seconds: recheck revocation/expiry at send time.
+        if writer or (unit_path and authorize is not None):
+            # Recheck the write permission or the device download guard after authentication.
             authorize()
         try:
             async with self._session.request(
@@ -252,9 +275,10 @@ class CloudReader:
                 result[snapshot.id] = snapshot
         return result
 
-    async def read_unit(self, identifier: str, now) -> Snapshot:
+    async def read_unit(self, identifier: str, now, *, diagnostic_guard=None) -> Snapshot:
         identifier = unit_id(identifier)
-        result = Snapshot.parse(await self._request(f"/monitor/atwunit/{identifier}"), now)
+        raw = await self._request(f"/monitor/atwunit/{identifier}", authorize=diagnostic_guard)
+        result = Snapshot.parse(raw, now)
         if result.id != identifier:
             raise DataError("Response belongs to a different unit")
         return result
