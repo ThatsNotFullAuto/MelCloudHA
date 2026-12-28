@@ -102,6 +102,7 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
         flags = self.snapshot.capabilities
         attrs = {
             "source": "melcloud_home",
+            "time_zone_source": "unit" if self.snapshot.time_zone else "home_assistant",
             "consumption_type": source_kind(flags, "Consumption"),
             "production_type": source_kind(flags, "Production"),
         }

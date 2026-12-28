@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] - 2026-12-28
+
+Bilancio per servizio con ore miste, copertura e residui. La cronologia usa le attività documentate e le osservazioni consecutive della modalità effettiva. Temperatura esterna e ΔT riportano i propri limiti. Nessuna nuova richiesta periodica.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista di riferimento del Collaudo](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.6.0/docs/images/diagnostics-collaudo-running.png)
+
 ## [0.5.2] - 2026-12-28
 
 Il COP usa due totali giornalieri o le stesse ore e conserva la precisione fino alla visualizzazione. Gli attributi distinguono fonte, metodo, copertura e motivo di sospensione. Restano disponibili i singoli kWh.

@@ -254,6 +254,7 @@
               "inconsistent_totals": "Totals differ from hourly sums",
               "unaligned_hours": "Consumption and production hours differ",
               "missing_report": "Missing daily report",
+              "timezone_mismatch": "Time zone differs from Home Assistant",
               "stale_report": "Outdated report",
               "unsupported": "Reports unsupported",
               "unavailable": "Report unavailable"
@@ -273,6 +274,188 @@
           }
         }
       },
+      "service_energy": {
+        "state": {
+          "direct": "Direct",
+          "estimated": "Estimated",
+          "unavailable": "Unavailable",
+          "partial": "Partial"
+        },
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "period": {
+            "name": "Reporting period",
+            "state": {
+              "partial": "Day in progress",
+              "revisable": "Subject to revision"
+            }
+          },
+          "last_report": {
+            "name": "Last update"
+          },
+          "report_date": {
+            "name": "Report date"
+          },
+          "consumption_type": {
+            "name": "Consumption data",
+            "state": {
+              "measured": "Measured",
+              "estimated": "Estimated",
+              "unspecified": "Unspecified"
+            }
+          },
+          "production_type": {
+            "name": "Production data",
+            "state": {
+              "measured": "Measured",
+              "estimated": "Estimated",
+              "unspecified": "Unspecified"
+            }
+          },
+          "hours": {
+            "name": "Attributed hours"
+          },
+          "coverage": {
+            "name": "Electrical coverage (%)"
+          },
+          "standby_included": {
+            "name": "Standby included"
+          },
+          "unknown_hours": {
+            "name": "Unknown hours"
+          },
+          "mixed_hours": {
+            "name": "Mixed hours"
+          },
+          "expected_hours": {
+            "name": "Hours in the local day"
+          },
+          "timeline": {
+            "name": "Hourly activity"
+          },
+          "inventory": {
+            "name": "Report inventory"
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "missing_report": "Missing daily report",
+              "timezone_mismatch": "Time zone differs from Home Assistant",
+              "stale_report": "Outdated report",
+              "unsupported": "Reports unsupported",
+              "unavailable": "Report unavailable",
+              "invalid_report": "Invalid report data",
+              "ambiguous_hours": "Ambiguous or duplicate hours",
+              "totals_only": "Daily totals only",
+              "no_hourly_pairs": "No hourly pairs",
+              "no_attributed_hours": "No attributable hours",
+              "missing_totals": "Missing daily totals",
+              "invalid_service_pair": "Invalid service pair",
+              "missing_service_pair": "Missing service pair",
+              "exceeds_totals": "Attributed energy exceeds totals",
+              "missing_balance": "Missing daily balance",
+              "zero_consumption": "Zero consumption"
+            }
+          },
+          "method": {
+            "name": "Attribution method",
+            "state": {
+              "direct": "Direct",
+              "estimated": "Estimated",
+              "unavailable": "Unavailable"
+            }
+          },
+          "heating_method": {
+            "name": "Heating method",
+            "state": {
+              "direct": "Direct",
+              "estimated": "Estimated",
+              "unavailable": "Unavailable"
+            }
+          },
+          "dhw_method": {
+            "name": "DHW method",
+            "state": {
+              "direct": "Direct",
+              "estimated": "Estimated",
+              "unavailable": "Unavailable"
+            }
+          }
+        }
+      },
+      "outside_report": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "period": {
+            "name": "Reporting period",
+            "state": {
+              "partial": "Day in progress",
+              "revisable": "Subject to revision"
+            }
+          },
+          "last_report": {
+            "name": "Last update"
+          },
+          "report_date": {
+            "name": "Report date"
+          },
+          "sampled_at": {
+            "name": "Sample time"
+          },
+          "recent_c": {
+            "name": "Temperature readings in °C"
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "missing_report": "Missing daily report",
+              "timezone_mismatch": "Time zone differs from Home Assistant",
+              "stale_report": "Outdated report",
+              "unsupported": "Reports unsupported",
+              "unavailable": "Report unavailable",
+              "invalid_report": "Invalid report data",
+              "ambiguous_hours": "Ambiguous or duplicate hours",
+              "missing_outside": "No outside temperature"
+            }
+          }
+        }
+      },
+      "water_delta_t": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "flow_temperature_at": {
+            "name": "Flow sample time"
+          },
+          "return_temperature_at": {
+            "name": "Return sample time"
+          },
+          "report_error": {
+            "name": "Report error"
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "incomparable_temperatures": "No recent pair within five minutes",
+              "unavailable": "Report unavailable"
+            }
+          }
+        }
+      },
       "energy_report_status": {
         "state": {
           "measured": "Measured",
@@ -281,6 +464,7 @@
           "unsupported": "Unsupported",
           "unavailable": "Unavailable",
           "no_data": "No data",
+          "timezone_mismatch": "Time zone differs from Home Assistant",
           "yesterday_only": "Yesterday only"
         }
       },

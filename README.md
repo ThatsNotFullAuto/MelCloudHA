@@ -5,7 +5,20 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.5.2 — COP giornaliero e copertura delle letture Ecodan.**
+**Versione 0.6.0 — Ecodan, ore di attività ed energia per servizio.**
+
+[Disponibilità dei dati e confronto con MelPump](docs/MELCLOUD_HOME_E_MELPUMP.md).
+L’integrazione usa la sessione Mitsubishi già aperta. Nessuna chiamata a MelPump.
+Un COP per servizio stimato richiede ore chiuse con entrambe le letture e attività
+nota per tutta l’ora. L’attesa inclusa è indicata. I periodi misti, il raffrescamento,
+l’antigelo, l’antilegionella e le lacune rimangono nel residuo. Copertura al 100%
+indica che è stato attribuito tutto il consumo disponibile, anche durante una giornata
+parziale. Non aggiungere i sottoinsiemi al totale della stessa pompa in Energia.
+
+Lo stato di attribuzione contiene cronologia UTC e inventario delle serie note.
+La temperatura esterna ha il proprio orario. Il ΔT richiede due letture entro 90 minuti,
+distanti al massimo 5 minuti. Imposta il fuso HA come quello dell’unità. Un identificatore
+di fuso esplicitamente diverso sospende i report per evitare di mescolare giorni.
 
 Il COP mantiene il rapporto originale fino alla visualizzazione. Usa entrambi i totali
 giornalieri o le somme sulle stesse ore. Se manca una coppia valida conserva i singoli

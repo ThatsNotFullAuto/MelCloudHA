@@ -254,6 +254,7 @@
               "inconsistent_totals": "Totali discordanti dalle somme orarie",
               "unaligned_hours": "Ore di consumo e produzione non coincidenti",
               "missing_report": "Report giornaliero assente",
+              "timezone_mismatch": "Fuso orario diverso da Home Assistant",
               "stale_report": "Report scaduto",
               "unsupported": "Report non supportati",
               "unavailable": "Report non disponibile"
@@ -273,6 +274,188 @@
           }
         }
       },
+      "service_energy": {
+        "state": {
+          "direct": "Diretta",
+          "estimated": "Stimata",
+          "unavailable": "Non disponibile",
+          "partial": "Parziale"
+        },
+        "state_attributes": {
+          "source": {
+            "name": "Fonte",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "period": {
+            "name": "Periodo del report",
+            "state": {
+              "partial": "Giornata in corso",
+              "revisable": "Dato aggiornabile"
+            }
+          },
+          "last_report": {
+            "name": "Ultimo aggiornamento"
+          },
+          "report_date": {
+            "name": "Data del report"
+          },
+          "consumption_type": {
+            "name": "Dati di consumo",
+            "state": {
+              "measured": "Misurati",
+              "estimated": "Stimati",
+              "unspecified": "Non specificati"
+            }
+          },
+          "production_type": {
+            "name": "Dati di produzione",
+            "state": {
+              "measured": "Misurati",
+              "estimated": "Stimati",
+              "unspecified": "Non specificati"
+            }
+          },
+          "hours": {
+            "name": "Ore attribuite"
+          },
+          "coverage": {
+            "name": "Copertura elettrica (%)"
+          },
+          "standby_included": {
+            "name": "Attesa inclusa"
+          },
+          "unknown_hours": {
+            "name": "Ore sconosciute"
+          },
+          "mixed_hours": {
+            "name": "Ore miste"
+          },
+          "expected_hours": {
+            "name": "Ore della giornata locale"
+          },
+          "timeline": {
+            "name": "Attività oraria"
+          },
+          "inventory": {
+            "name": "Inventario del report"
+          },
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "missing_report": "Report giornaliero assente",
+              "timezone_mismatch": "Fuso orario diverso da Home Assistant",
+              "stale_report": "Report scaduto",
+              "unsupported": "Report non supportati",
+              "unavailable": "Report non disponibile",
+              "invalid_report": "Dati del report non validi",
+              "ambiguous_hours": "Ore ambigue o duplicate",
+              "totals_only": "Solo totali giornalieri",
+              "no_hourly_pairs": "Nessuna coppia oraria",
+              "no_attributed_hours": "Nessuna ora attribuibile",
+              "missing_totals": "Totali giornalieri mancanti",
+              "invalid_service_pair": "Coppia per servizio non valida",
+              "missing_service_pair": "Coppia per servizio mancante",
+              "exceeds_totals": "Energia attribuita superiore ai totali",
+              "missing_balance": "Bilancio giornaliero assente",
+              "zero_consumption": "Consumo nullo"
+            }
+          },
+          "method": {
+            "name": "Metodo di attribuzione",
+            "state": {
+              "direct": "Diretta",
+              "estimated": "Stimata",
+              "unavailable": "Non disponibile"
+            }
+          },
+          "heating_method": {
+            "name": "Metodo riscaldamento",
+            "state": {
+              "direct": "Diretta",
+              "estimated": "Stimata",
+              "unavailable": "Non disponibile"
+            }
+          },
+          "dhw_method": {
+            "name": "Metodo ACS",
+            "state": {
+              "direct": "Diretta",
+              "estimated": "Stimata",
+              "unavailable": "Non disponibile"
+            }
+          }
+        }
+      },
+      "outside_report": {
+        "state_attributes": {
+          "source": {
+            "name": "Fonte",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "period": {
+            "name": "Periodo del report",
+            "state": {
+              "partial": "Giornata in corso",
+              "revisable": "Dato aggiornabile"
+            }
+          },
+          "last_report": {
+            "name": "Ultimo aggiornamento"
+          },
+          "report_date": {
+            "name": "Data del report"
+          },
+          "sampled_at": {
+            "name": "Ora del campione"
+          },
+          "recent_c": {
+            "name": "Campioni di temperatura in °C"
+          },
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "missing_report": "Report giornaliero assente",
+              "timezone_mismatch": "Fuso orario diverso da Home Assistant",
+              "stale_report": "Report scaduto",
+              "unsupported": "Report non supportati",
+              "unavailable": "Report non disponibile",
+              "invalid_report": "Dati del report non validi",
+              "ambiguous_hours": "Ore ambigue o duplicate",
+              "missing_outside": "Temperatura esterna assente"
+            }
+          }
+        }
+      },
+      "water_delta_t": {
+        "state_attributes": {
+          "source": {
+            "name": "Fonte",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "flow_temperature_at": {
+            "name": "Ora del campione di mandata"
+          },
+          "return_temperature_at": {
+            "name": "Ora del campione di ritorno"
+          },
+          "report_error": {
+            "name": "Errore del report"
+          },
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "incomparable_temperatures": "Nessuna coppia recente entro cinque minuti",
+              "unavailable": "Report non disponibile"
+            }
+          }
+        }
+      },
       "energy_report_status": {
         "state": {
           "measured": "Misurati",
@@ -281,6 +464,7 @@
           "unsupported": "Non supportato",
           "unavailable": "Non disponibile",
           "no_data": "Nessun dato",
+          "timezone_mismatch": "Fuso orario diverso da Home Assistant",
           "yesterday_only": "Solo ieri"
         }
       },
