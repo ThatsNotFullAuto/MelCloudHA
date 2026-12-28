@@ -218,6 +218,19 @@ async def exercise(directory, stage, version, official=False):
             manager = runtime.test_manager
             if stage == "base":
                 await manager.async_start(UNITS[0], controls_enabled=False)
+                if hasattr(views, "view_for_entry"):
+                    from custom_components.melcloud_diagnostics.config_flow import (
+                        DiagnosticOptionsFlow,
+                    )
+
+                    flow = DiagnosticOptionsFlow()
+                    flow.hass, flow.handler, flow.flow_id = hass, entry.entry_id, "synthetic"
+                    for language, expected in (("en", "Collecting"), ("it", "Acquisizione in corso")):
+                        with patch.object(flow, "_language", return_value=language):
+                            menu = await flow.async_step_test_status()
+                        labels = menu["description_placeholders"]
+                        check(labels["status"] == expected, "Untranslated diagnostic status")
+                        check(labels["reason"] == "—", "Unexpected stop reason for active test")
                 if hasattr(runtime, "insights"):
                     for unit in UNITS:
                         gap = hass.states.get(entities[f"{unit}_rule_data_gap"])
@@ -229,6 +242,12 @@ async def exercise(directory, stage, version, official=False):
                 water.assert_not_called()
                 await manager.async_stop()
                 await manager.async_wait_stopped()
+                if hasattr(views, "view_for_entry"):
+                    with patch.object(flow, "_language", return_value="de"):
+                        menu = await flow.async_step_test_status()
+                    labels = menu["description_placeholders"]
+                    check(labels["cloud"] == "Connected", "English cloud fallback missing")
+                    check(labels["reason"] == "Stopped by user", "English reason fallback missing")
             check(manager.available and manager.unit_id == UNITS[0], "Missing test session")
             report = await manager.async_export()
             check(report["acquisition"]["successful"] == 1, "Missing test observation")

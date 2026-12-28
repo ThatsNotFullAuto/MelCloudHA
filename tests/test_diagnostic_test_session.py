@@ -153,7 +153,9 @@ async def test_no_data_never_passes(collection):
     assert next(c for c in checks if c["check"] == "acquisition")["result"] == "INCONCLUSIVE"
 
 
-async def test_ui_closure_does_not_own_task_and_controls_enabled_refused(collection, raw_unit):
+async def test_ui_closure_does_not_own_task_and_controls_enabled_refused(
+    collection, raw_unit, monkeypatch
+):
     manager, clock, _ = collection
     flow = DiagnosticOptionsFlow()
     entry = SimpleNamespace(
@@ -164,6 +166,10 @@ async def test_ui_closure_does_not_own_task_and_controls_enabled_refused(collect
         options={"allow_control": True},
     )
     flow.hass = MagicMock()
+    monkeypatch.setattr(
+        "custom_components.melcloud_diagnostics.config_flow.async_get_translations",
+        AsyncMock(return_value={}),
+    )
     flow.hass.config_entries.async_get_known_entry.return_value = entry
     flow.handler = "entry"
     flow.flow_id = "flow"

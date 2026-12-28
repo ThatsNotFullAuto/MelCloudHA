@@ -19,6 +19,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import ALLOW_CONTROL, DOMAIN
 from .core.cloud import AuthenticationError, CloudError, CloudReader
@@ -581,24 +582,30 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
             return self.async_abort(reason="test_not_loaded")
         data = manager.data
         acquisition = data["acquisition"] if data else {}
+        language = "it" if self._language() == "it" else "en"
+        translations = await async_get_translations(self.hass, language, "entity", [DOMAIN])
+
+        def label(sensor, state):
+            key = f"component.{DOMAIN}.entity.sensor.test_{sensor}.state.{state}"
+            return translations.get(key, "—")
+
+        reason = manager._reason or (data["session"]["stop_reason"] if data else None)
         return self.async_show_menu(
             step_id="test_status",
             menu_options=["test_status", "test_stop", "test_compare", "test_export"],
             description_placeholders={
-                "status": manager.status,
+                "status": label("status", manager.status),
                 "progress": str(manager.progress),
                 "duration": str(data["session"]["duration_seconds"] // 60 if data else 0),
                 "elapsed": str(round(manager.elapsed / 60, 1)),
                 "remaining": str(round(manager.remaining / 60, 1)),
                 "successful": str(acquisition.get("successful", 0)),
                 "failed": str(acquisition.get("failed", 0)),
-                "history": data["fault_history"]["status"] if data else "unknown",
-                "storage": manager.storage_state,
-                "cloud": acquisition.get("cloud", "unknown"),
-                "last_acquisition": acquisition.get("last_acquisition") or "unknown",
-                "reason": manager._reason
-                or (data["session"]["stop_reason"] if data else None)
-                or "unknown",
+                "history": label("history", data["fault_history"]["status"] if data else "unknown"),
+                "storage": label("storage", manager.storage_state),
+                "cloud": label("cloud", acquisition.get("cloud", "unknown")),
+                "last_acquisition": acquisition.get("last_acquisition") or "—",
+                "reason": label("reason", reason),
                 "dropped": str(manager._dropped),
                 "passed": str(
                     sum(c["result"] == "PASS" for c in data["verification_results"])
