@@ -145,6 +145,8 @@ def parse_water(raw, now, zone, identifier=None):
             except (TypeError, KeyError, ValueError, OverflowError):
                 continue
         result[key] = sorted((t, v) for t, v in values.items() if t not in conflicts)
+        if conflicts:
+            result.setdefault("conflicts", {})[key] = tuple(sorted(conflicts))
     return result
 
 
@@ -208,8 +210,9 @@ class WaterReports:
             for key in WATER_FIELDS:
                 bucket = {}
                 old = self.samples.get((identifier, key), [])
+                conflicts = set(series.get("conflicts", {}).get(key, ()))
                 for stamp, value in [*old, *series.get(key, [])]:
-                    if 0 <= now.timestamp() - stamp <= 86400:
+                    if stamp not in conflicts and 0 <= now.timestamp() - stamp <= 86400:
                         slot = stamp // 600
                         if slot not in bucket or stamp >= bucket[slot][0]:
                             bucket[slot] = (stamp, value)

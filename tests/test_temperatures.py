@@ -215,3 +215,24 @@ def test_contradictory_temperature_duplicates_are_never_order_dependent(values):
     points = [{"x": "2026-01-21T01:42", "y": n} for n in values]
     raw = {"to": NOW.isoformat(), "datasets": [{"id": WATER_FIELDS[0], "data": points}]}
     assert not parse_water(raw, NOW, ROME)[WATER_FIELDS[0]]
+
+
+async def test_conflict_revokes_warm_cache_and_subsequent_correction_restores_it():
+    def report(values):
+        rows = [
+            {
+                "id": field,
+                "data": [
+                    {"x": datetime.fromtimestamp(T - 12, UTC).isoformat(), "y": n} for n in numbers
+                ],
+            }
+            for field, numbers in zip(WATER_FIELDS, (values, [31]), strict=True)
+        ]
+        return parse_water({"to": NOW.isoformat(), "datasets": rows}, NOW, ROME, UNIT)
+
+    reader = AsyncMock()
+    reader.water_report.side_effect = [report([43]), report([43, 35]), report([35])]
+    cache = WaterReports(reader, ROME)
+    for expected in [12, None, 4]:
+        await cache.refresh({UNIT: True}, NOW, lambda: False)
+        assert cache.delta_t(UNIT, NOW) == expected
