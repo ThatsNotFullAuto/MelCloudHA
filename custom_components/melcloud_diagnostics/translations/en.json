@@ -65,7 +65,8 @@
           "energy_recover": "Retrieve energy history",
           "rule_settings": "Thresholds and alerts",
           "rule_export": "Statistical summary",
-          "local_target": "Experimental local sources"
+          "local_target": "Experimental local sources",
+          "add_view": "Add a view"
         }
       },
       "settings": {
@@ -125,42 +126,42 @@
       "diagnostics": {
         "title": "Diagnostics",
         "menu_options": {
-          "test_setup": "Collaudo diagnostico",
-          "test_status": "Stato del collaudo",
-          "test_compare": "Confronto manuale",
-          "test_export": "Esporta il report"
+          "test_setup": "Diagnostic test",
+          "test_status": "Test status",
+          "test_compare": "Manual comparison",
+          "test_export": "Export report"
         }
       },
       "test_setup": {
-        "title": "Collaudo diagnostico",
-        "description": "Scegli la pompa e la durata. Il collaudo osserva solo le letture ordinarie: nessuna richiesta aggiuntiva, nessun cambio di setpoint o modalità, nessun errore provocato. Puoi continuare a usare MELCloud Home. La chiusura di questa finestra non interrompe la raccolta. I parametri interni FTC possono restare sconosciuti. Le 24 ore non sono ancora disponibili. Per sicurezza i controlli manuali devono essere disabilitati.\n\nIl report standard contiene metadati, codici e stati consentiti. Autorizzando i valori tecnici include anche temperature, setpoint e RSSI limitati ai campi conosciuti. Non include payload grezzi o valori sconosciuti. Un solo report è conservato: scarica quello precedente prima di sostituirlo.",
+        "title": "Diagnostic test",
+        "description": "Choose the heat pump and duration. The test observes regular readings without extra requests, setpoint or mode changes, or induced faults. You can keep using MELCloud Home. Collection continues when this window closes. Internal FTC parameters may remain unknown. A 24-hour test is unavailable. Disable manual controls before starting.\n\nThe standard report contains selected metadata, codes and states. You can also authorize known temperatures, setpoints and RSSI. Raw payloads and unknown values are excluded. Only one report is stored. Download the previous report before replacing it.",
         "data": {
-          "unit_id": "Pompa da osservare",
-          "duration": "Durata",
-          "export_values": "Autorizzo temperature, setpoint e RSSI conosciuti nel report tecnico",
-          "replace_previous": "Ho conservato il report precedente e ne autorizzo la sostituzione"
+          "unit_id": "Heat pump",
+          "duration": "Duration",
+          "export_values": "Include known temperatures, setpoints and RSSI in the report",
+          "replace_previous": "I saved the previous report and authorize its replacement"
         }
       },
       "test_status": {
-        "title": "Stato del collaudo",
-        "description": "Stato: **{status}** · Avanzamento temporale: **{progress}%**\n\nDurata: {duration} minuti · Trascorsi: {elapsed} minuti · Residui: {remaining} minuti.\n\nLetture riuscite: {successful} · Fallite: {failed}. Storico: {history}. Persistenza: {storage}. Cloud: {cloud}. Ultima lettura UTC: {last_acquisition}.\n\nOsservazioni perse: {dropped}. Motivo di arresto: {reason}. Controlli finali: PASS {passed}, FAIL {failed_checks}, non verificabili {unverifiable}. Prima del termine i conteggi dei controlli non sono valutati.\n\nQuesta schermata fotografa lo stato corrente: usa Aggiorna per rileggerlo senza richieste cloud. Per la barra e i timer aggiornati automaticamente apri il dispositivo Collaudo diagnostico o la vista Diagnostica della plancia generata. Si aggiornano localmente ogni 30 secondi. Il 100% misura il tempo, non conferma la salute della pompa. Puoi chiudere la finestra: la raccolta continua.",
+        "title": "Test status",
+        "description": "**{status}** · {progress}% of the time elapsed\n\nDuration {duration} min · Elapsed {elapsed} min · Remaining {remaining} min\n\nSuccessful readings {successful} · Failed readings {failed} · Fault history {history} · Storage {storage} · Cloud {cloud} · Last reading in UTC {last_acquisition}\n\nDropped observations {dropped} · Stop reason {reason} · Final checks PASS {passed}, FAIL {failed_checks}, unverified {unverifiable}. Checks are evaluated when the test ends.\n\nRefresh to see the latest status without a cloud request. The diagnostic test device and dashboard timers update locally every 30 seconds. Progress reflects time only. It cannot confirm heat pump health. You may close this window during collection.",
         "menu_options": {
-          "test_status": "Aggiorna stato (solo locale)",
-          "test_stop": "Interrompi solo il collaudo",
-          "test_compare": "Confronto manuale dopo lo stop",
-          "test_export": "Come scaricare il report"
+          "test_status": "Refresh locally",
+          "test_stop": "Stop this test only",
+          "test_compare": "Compare after stopping",
+          "test_export": "How to download the report"
         }
       },
       "test_compare": {
-        "title": "Confronto manuale facoltativo",
-        "description": "Dopo il termine confronta le letture già visibili in HA con MELCloud Home, considerando orari, aria/acqua e ritardi. Non cambiare alcuna impostazione. Questa dichiarazione è manuale: non diventa una verifica fisica automatica.",
+        "title": "Optional manual comparison",
+        "description": "After the test, compare the readings in HA and MELCloud Home. Check timestamps, air and water temperatures and reporting delays. Leave settings unchanged. Recording this comparison does not verify physical accuracy.",
         "data": {
-          "comparison": "Esito del confronto"
+          "comparison": "Comparison result"
         }
       },
       "test_export": {
-        "title": "Scarica il rapporto di collaudo",
-        "description": "Chiudi questa finestra. Nel menu ⋮ dell'account MELCloud Diagnostics scegli **Scarica la diagnostica**. Il JSON conterrà il rapporto di collaudo, anche parziale. Rimane disponibile dopo la chiusura del browser e il reload. Non servono terminale o credenziali aggiuntive. Controlla date e dati tecnici prima di condividere il file con chi sviluppa. Nessun invio automatico. Non allegare backup o credenziali."
+        "title": "Download test report",
+        "description": "Close this window. In the ⋮ menu next to your MELCloud Diagnostics account, choose **Download diagnostics**. The JSON file contains the latest test report, even if partial. The report remains available after closing the browser or reloading. No terminal or extra credentials are needed. Check dates and technical readings before sharing. Nothing is sent automatically. Never attach backups or credentials."
       },
       "energy_settings": {
         "title": "Period and rates",
@@ -224,19 +225,31 @@
           "cloud_scope": "Auxiliaries in cloud report",
           "prefer_local": "Prefer local pair"
         }
+      },
+      "add_view": {
+        "title": "Add a view",
+        "description": "Choose one heat pump and a view. Only the YAML for this view is generated. Existing dashboards stay unchanged.",
+        "data": {
+          "unit_id": "Heat pump",
+          "kind": "View"
+        }
+      },
+      "view_yaml": {
+        "title": "Add a view",
+        "description": "Copy the YAML below. Edit the destination dashboard and add an empty view. Open the YAML editor for that new view, paste and save. Avoid the full dashboard configuration editor. If the path is already used, choose a different path for the new view. Close this guide when done.\n\n```yaml\n{yaml}\n```"
       }
     },
     "error": {
       "proposal_failed": "Proposal rejected. See details above; no command sent.",
       "select_parameter": "Choose a heat pump and one of the listed temperatures.",
-      "test_controls_enabled": "Avvio rifiutato: disabilita prima le modifiche manuali nei permessi di controllo. Nessuna opzione è stata cambiata automaticamente.",
-      "test_already_running": "Esiste già un collaudo in corso.",
-      "test_storage_error": "Storage del collaudo non disponibile. Il monitoraggio ordinario continua; conserva il report e verifica il backup.",
-      "test_replace_required": "Scarica il report precedente e conferma esplicitamente la sua sostituzione.",
-      "test_invalid_duration": "Scegli 20 o 60 minuti.",
-      "test_invalid_unit": "Scegli una pompa già configurata.",
-      "test_not_started": "Nessun rapporto disponibile.",
-      "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
+      "test_controls_enabled": "Disable manual control permissions before starting. No option was changed automatically.",
+      "test_already_running": "A test is already running.",
+      "test_storage_error": "Test storage is unavailable. Regular monitoring continues. Keep the report and check the backup.",
+      "test_replace_required": "Save the previous report and authorize its replacement.",
+      "test_invalid_duration": "Choose 20 or 60 minutes.",
+      "test_invalid_unit": "Choose a configured heat pump.",
+      "test_not_started": "No report is available.",
+      "test_compare_after_stop": "Compare readings after the test has ended or stopped.",
       "energy_schedule": "Check dates, non-negative price and three-letter currency.",
       "rule_settings": "Check thresholds and percentages.",
       "rule_export": "Select at least one available rule and authorize the summary.",
@@ -253,11 +266,12 @@
       "entities_not_ready": "Entities are not ready. Wait a minute, check the device has appeared, and open Prepare Ecodan dashboard again.",
       "invalid_support_category": "Choose one of the listed issue categories.",
       "support_not_loaded": "The integration is not loaded. Use its menu to enable debug logging, retry startup, then disable debug logging to download the log. Do not delete the configuration.",
-      "test_not_loaded": "Il collaudo non è caricato. Il monitoraggio ordinario non viene modificato.",
-      "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto.",
+      "test_not_loaded": "The test is not loaded. Regular monitoring is unchanged.",
+      "test_report_ready": "Choose Download diagnostics in the integration menu to get the report.",
       "energy_started": "Retrieval started. Check the energy archive sensor.",
       "energy_busy": "Retrieval paused. Check diagnostic test, time zone and background activity.",
-      "rule_summary_closed": "Summary closed. No data sent."
+      "rule_summary_closed": "Summary closed. No data sent.",
+      "view_closed": "Guide closed. No dashboard was changed automatically."
     }
   },
   "entity": {
@@ -578,57 +592,57 @@
       },
       "test_status": {
         "state": {
-          "non_avviato": "Non avviato",
-          "in_esecuzione": "Acquisizione in corso",
-          "completato": "Completato",
-          "parziale": "Parziale",
-          "interrotto": "Interrotto",
-          "fallito": "Fallito"
+          "non_avviato": "Not started",
+          "in_esecuzione": "Collecting",
+          "completato": "Completed",
+          "parziale": "Partial",
+          "interrotto": "Interrupted",
+          "fallito": "Failed"
         }
       },
       "test_quality": {
         "state": {
-          "inconcludente": "Informazioni insufficienti",
-          "parziale": "Raccolta parziale",
-          "raccolta_strutturale": "Formati interpretabili"
+          "inconcludente": "Insufficient information",
+          "parziale": "Partial collection",
+          "raccolta_strutturale": "Recognized formats"
         }
       },
       "test_reason": {
         "state": {
-          "deadline": "Durata conclusa",
-          "user": "Interrotto dall’utente",
-          "reload_or_restart": "Reload o riavvio di HA",
-          "shutdown": "Arresto di HA",
-          "queue_full": "Coda di raccolta satura",
-          "capacity": "Limite di raccolta raggiunto",
-          "storage_error": "Errore di salvataggio",
-          "processing_error": "Errore di elaborazione",
-          "rate_limited": "Limite richieste cloud (429)",
-          "reauth_required": "Nuova autenticazione necessaria",
-          "repeated_errors": "Errori ripetuti",
-          "control_permissions_changed": "Permessi di controllo modificati"
+          "deadline": "Duration reached",
+          "user": "Stopped by user",
+          "reload_or_restart": "HA reload or restart",
+          "shutdown": "HA shutdown",
+          "queue_full": "Collection queue full",
+          "capacity": "Collection limit reached",
+          "storage_error": "Storage error",
+          "processing_error": "Processing error",
+          "rate_limited": "Cloud rate limit (429)",
+          "reauth_required": "Sign in again",
+          "repeated_errors": "Repeated errors",
+          "control_permissions_changed": "Control permissions changed"
         }
       },
       "test_cloud": {
         "state": {
-          "unknown": "Non verificata",
-          "operativa": "Operativa",
-          "unavailable": "Non disponibile"
+          "unknown": "Not checked",
+          "operativa": "Connected",
+          "unavailable": "Unavailable"
         }
       },
       "test_storage": {
         "state": {
-          "regular": "Regolare",
-          "pending": "Salvataggio in corso",
-          "error": "Errore di salvataggio"
+          "regular": "OK",
+          "pending": "Saving",
+          "error": "Storage error"
         }
       },
       "test_history": {
         "state": {
-          "available": "Disponibile",
-          "unavailable": "Non disponibile",
-          "unsupported": "Non accessibile",
-          "unknown": "Non verificato"
+          "available": "Available",
+          "unavailable": "Unavailable",
+          "unsupported": "Unsupported",
+          "unknown": "Not checked"
         }
       },
       "energy_archive": {
@@ -687,6 +701,11 @@
       },
       "selected_cop_dhw": {
         "name": "Yesterday’s DHW COP by source"
+      }
+    },
+    "binary_sensor": {
+      "test_for_unit": {
+        "name": "Diagnostic test for this heat pump"
       }
     }
   }

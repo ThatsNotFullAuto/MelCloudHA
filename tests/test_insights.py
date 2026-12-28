@@ -147,6 +147,7 @@ def test_gap_sensor_remains_available_during_cloud_failure(setup):
     runtime.insights.update(NOW)
     assert sensor.available and sensor.native_value == "alert"
     assert sensor.extra_state_attributes["reason"] == "snapshot_failed"
+    assert sensor.extra_state_attributes["last_success"] == NOW.isoformat()
     assert runtime.insights.results[UNIT]["cop_heating"].state == "suspended"
     runtime.journal.assert_not_called()
 

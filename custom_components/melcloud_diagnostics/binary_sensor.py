@@ -28,6 +28,12 @@ DESCRIPTIONS = [
     BinarySensorEntityDescription(
         key="control_enabled", name="Modifiche abilitate", entity_category=EntityCategory.DIAGNOSTIC
     ),
+    BinarySensorEntityDescription(
+        key="test_for_unit",
+        name="Collaudo associato alla pompa",
+        translation_key="test_for_unit",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 ]
 
 
@@ -38,6 +44,7 @@ ICONS = {
     "ForcedHotWaterMode": "mdi:water-boiler",
     "ProhibitHotWater": "mdi:water-off",
     "control_enabled": "mdi:shield-lock-outline",
+    "test_for_unit": "mdi:clipboard-check-outline",
 }
 DESCRIPTIONS = [replace(d, icon=ICONS[d.key]) for d in DESCRIPTIONS]
 
@@ -61,8 +68,30 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class DiagnosticBinarySensor(DiagnosticEntity, BinarySensorEntity):
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        if self.entity_description.key == "test_for_unit" and self.coordinator.test_manager:
+            self.async_on_remove(
+                self.coordinator.test_manager.async_add_listener(self.async_write_ha_state)
+            )
+
+    @property
+    def available(self):
+        if self.entity_description.key == "test_for_unit":
+            return self.coordinator.test_manager is not None
+        return super().available
+
+    @property
+    def extra_state_attributes(self):
+        if self.entity_description.key == "test_for_unit":
+            return None
+        return super().extra_state_attributes
+
     @property
     def is_on(self):
+        if self.entity_description.key == "test_for_unit":
+            manager = self.coordinator.test_manager
+            return manager.unit_id == self.identifier if manager is not None else None
         snapshot = self.snapshot
         if snapshot is None:
             return None

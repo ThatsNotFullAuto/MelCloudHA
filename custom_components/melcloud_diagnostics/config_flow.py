@@ -267,6 +267,7 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
                 "rule_export",
                 "local_target",
                 "support",
+                "add_view",
                 "dashboard",
                 "settings",
                 "change",
@@ -552,8 +553,18 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
                     vol.Required("duration", default="3600"): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                {"value": "1200", "label": "20 minuti — rapido"},
-                                {"value": "3600", "label": "60 minuti — completo"},
+                                {
+                                    "value": "1200",
+                                    "label": "20 minuti — rapido"
+                                    if self._language() == "it"
+                                    else "20 minutes — quick",
+                                },
+                                {
+                                    "value": "3600",
+                                    "label": "60 minuti — completo"
+                                    if self._language() == "it"
+                                    else "60 minutes — full",
+                                },
                             ]
                         )
                     ),
@@ -631,11 +642,20 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
             errors["base"] = str(err)
         except ValueError:
             return self.async_abort(reason="test_not_loaded")
+        labels = (
+            ("Coerenti", "Diversi", "Non confrontabili", "Non verificati")
+            if self._language() == "it"
+            else ("Consistent", "Different", "Not comparable", "Not checked")
+        )
         return self.async_show_form(
             step_id="test_compare",
             errors=errors,
             data_schema=vol.Schema(
-                {vol.Required("comparison", default="non_verificati"): vol.In(COMPARISONS)}
+                {
+                    vol.Required("comparison", default="non_verificati"): vol.In(
+                        dict(zip(COMPARISONS, labels, strict=True))
+                    )
+                }
             ),
         )
 
@@ -695,6 +715,49 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
             data_schema=vol.Schema({}),
             description_placeholders={"reference": context["report_id"]},
         )
+
+    async def async_step_add_view(self, user_input=None):
+        from homeassistant.util.yaml import dump
+
+        from .dashboard import VIEW_KINDS, view_for_entry
+
+        try:
+            runtime = self._runtime()
+        except ControlError:
+            return self.async_abort(reason="not_loaded")
+        units = {unit: snapshot.name for unit, snapshot in runtime.data.items()}
+        if not units:
+            return self.async_abort(reason="entities_not_ready")
+        language = self._language()
+        labels = (
+            ("Panoramica", "Efficienza", "Cronologia", "Assistenza")
+            if language.split("-")[0] == "it"
+            else ("Overview", "Efficiency", "History", "Support")
+        )
+        if user_input is not None:
+            unit, kind = user_input.get("unit_id"), user_input.get("kind")
+            if unit not in units or kind not in VIEW_KINDS:
+                return self.async_abort(reason="entities_not_ready")
+            view = view_for_entry(self.hass, self.config_entry, unit, kind, language)
+            if view is None:
+                return self.async_abort(reason="entities_not_ready")
+            return self.async_show_form(
+                step_id="view_yaml",
+                data_schema=vol.Schema({}),
+                description_placeholders={"yaml": dump(view)},
+            )
+        return self.async_show_form(
+            step_id="add_view",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("unit_id"): vol.In(units),
+                    vol.Required("kind"): vol.In(dict(zip(VIEW_KINDS, labels, strict=True))),
+                }
+            ),
+        )
+
+    async def async_step_view_yaml(self, user_input=None):
+        return self.async_abort(reason="view_closed")
 
     async def async_step_dashboard(self, user_input=None):
         from homeassistant.util.yaml import dump

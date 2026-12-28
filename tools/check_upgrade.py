@@ -202,6 +202,19 @@ async def exercise(directory, stage, version, official=False):
             targets = dashboard_entities(dashboard)
             check(CUSTOM_ID in targets, "Dashboard lost a renamed entity")
             check(targets <= set(entities.values()), "Dashboard references an unknown entity")
+            from custom_components.melcloud_diagnostics import dashboard as views
+
+            if hasattr(views, "view_for_entry"):
+                for index, unit in enumerate(UNITS):
+                    for kind in views.VIEW_KINDS:
+                        view = views.view_for_entry(hass, entry, unit, kind, "it")
+                        check(view and view["sections"], "Requested view missing")
+                        check("button." not in str(view), "Unexpected control in a read-only view")
+                        for key, entity_id in entities.items():
+                            if key.startswith(f"{UNITS[1 - index]}_"):
+                                check(entity_id not in str(view), "View crossed unit boundaries")
+                        if kind == "overview" and index == 0:
+                            check(CUSTOM_ID in dashboard_entities(view), "View lost renamed sensor")
             manager = runtime.test_manager
             if stage == "base":
                 await manager.async_start(UNITS[0], controls_enabled=False)
@@ -324,6 +337,10 @@ def run_stage(directory, stage, version, official=False):
 def check_upgrade(base, candidate, official=False):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve()
+        clean = root / "clean"
+        clean_version = install(candidate, clean)
+        run_stage(clean, "base", clean_version, official)
+        print(f"clean {clean_version}: isolated install, start and unload OK")
         source, updated, restored = (root / stage for stage in ("base", "candidate", "rollback"))
         base_version = install(base, source)
         initial = run_stage(source, "base", base_version)

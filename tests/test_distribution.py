@@ -68,6 +68,7 @@ def test_every_entity_has_an_icon_and_existing_ids_remain_stable():
         "ForcedHotWaterMode",
         "ProhibitHotWater",
         "control_enabled",
+        "test_for_unit",
     } == {d.key for d in BINARY}
 
 

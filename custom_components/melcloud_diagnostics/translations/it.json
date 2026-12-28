@@ -65,7 +65,8 @@
           "energy_recover": "Recupera lo storico energia",
           "rule_settings": "Soglie e avvisi",
           "rule_export": "Riepilogo statistico",
-          "local_target": "Fonti locali sperimentali"
+          "local_target": "Fonti locali sperimentali",
+          "add_view": "Aggiungi una vista"
         }
       },
       "settings": {
@@ -224,6 +225,18 @@
           "cloud_scope": "Ausiliari nel report cloud",
           "prefer_local": "Preferisci la coppia locale"
         }
+      },
+      "add_view": {
+        "title": "Aggiungi una vista",
+        "description": "Scegli una pompa e la vista da aggiungere a una plancia. Verrà preparato solo lo YAML della vista. Le plance esistenti resteranno invariate.",
+        "data": {
+          "unit_id": "Pompa",
+          "kind": "Vista"
+        }
+      },
+      "view_yaml": {
+        "title": "Aggiungi una vista",
+        "description": "Copia lo YAML qui sotto. Nella plancia di destinazione entra in modifica e crea una vista vuota. Apri l’editor YAML di quella nuova vista, incolla e salva. Evita l’editor della configurazione completa. Se il percorso è già in uso, assegna alla nuova vista un percorso diverso. Chiudi qui quando hai finito.\n\n```yaml\n{yaml}\n```"
       }
     },
     "error": {
@@ -257,7 +270,8 @@
       "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto.",
       "energy_started": "Recupero avviato. Consulta il sensore Archivio energia.",
       "energy_busy": "Recupero sospeso. Controlla Collaudo, fuso orario e attività in corso.",
-      "rule_summary_closed": "Riepilogo chiuso. Nessun dato trasmesso."
+      "rule_summary_closed": "Riepilogo chiuso. Nessun dato trasmesso.",
+      "view_closed": "Guida chiusa. Nessuna plancia è stata modificata automaticamente."
     }
   },
   "entity": {
@@ -687,6 +701,11 @@
       },
       "selected_cop_dhw": {
         "name": "COP ACS ieri per fonte"
+      }
+    },
+    "binary_sensor": {
+      "test_for_unit": {
+        "name": "Collaudo associato alla pompa"
       }
     }
   }

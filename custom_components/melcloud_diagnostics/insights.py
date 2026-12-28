@@ -133,7 +133,7 @@ class Insights:
 
 
 class RuleSensor(DiagnosticEntity, SensorEntity):
-    _unrecorded_attributes = frozenset({"evidence", "start", "end"})
+    _unrecorded_attributes = frozenset({"evidence", "start", "end", "last_success"})
 
     @property
     def available(self):
@@ -152,5 +152,10 @@ class RuleSensor(DiagnosticEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         if result := self._result:
-            return {"rules_version": RULES_VERSION, **result.as_dict()}
+            attrs = {"rules_version": RULES_VERSION, **result.as_dict()}
+            if result.rule == "data_gap":
+                # The last accepted unit snapshot stays in coordinator.data on failure.
+                snapshot = self.snapshot
+                attrs["last_success"] = snapshot.observed_at.isoformat() if snapshot else None
+            return attrs
         return None
