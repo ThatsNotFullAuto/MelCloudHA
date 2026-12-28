@@ -11,7 +11,12 @@ Per una prima segnalazione basta il report strutturato:
 1. Apri **Configura → Assistenza · prepara diagnostica**.
 2. Scegli il problema e segui le istruzioni della schermata **Report pronto**.
 3. Chiudi la finestra e usa **Scarica diagnostica** nel menu dell’account
-   dell’integrazione. Allega quel file JSON senza modificarlo.
+   dell’integrazione. Controlla il contenuto prima di condividerlo.
+
+Se il Collaudo ha già un rapporto, **Scarica diagnostica** restituisce il
+rapporto del Collaudo. Le indicazioni sul formato di assistenza qui sotto
+riguardano il rapporto ordinario. **Riepilogo statistico** genera invece
+un documento separato su consenso.
 
 Non serve attivare i log di debug per il primo report. Il file include la
 categoria scelta, un riferimento univoco e i dati tecnici utili. La categoria
@@ -80,6 +85,13 @@ identifica il formato `melcloud_diagnostics.support`, la versione di schema
 `1`, il riferimento del report, la data, la categoria e gli indicatori rilevati.
 `versions`, `transport_health`, `units` e `commands` contengono i dettagli.
 Le unità sono pseudonimizzate e i campi sconosciuti restano null o assenti.
+
+Il filtro elimina i testi liberi dei guasti anche dalle osservazioni salvate.
+Il codice e gli orari restano quando sono interpretabili. Il registro locale
+resta intatto. Nel riepilogo offline `recorded_faults` conta le righe esportate
+e `withheld_faults` quelle omesse. Quest’ultimo vale `unknown` nei rapporti
+precedenti senza contatore. Zero righe esportate non dimostra l’assenza di
+guasti. Controlla anche l’accessibilità dello storico e i dati omessi.
 
 Per un riepilogo leggibile, chi sviluppa può eseguire:
 

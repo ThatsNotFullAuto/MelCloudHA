@@ -70,8 +70,13 @@ def summarize(raw):
     ]
     for alias, unit in data.get("units", {}).items():
         observation = unit.get("current_observation", {})
+        withheld = unit.get("withheld_faults")
+        if type(withheld) is not int or withheld < 0:
+            withheld = "unknown"
         lines.append(
-            f"{alias}: connected={observation.get('connected')} error={observation.get('in_error')} history={unit.get('history_status')} recorded_faults={len(unit.get('faults', []))}"
+            f"{alias}: connected={observation.get('connected')} error={observation.get('in_error')} "
+            f"history={unit.get('history_status')} recorded_faults={len(unit.get('faults', []))} "
+            f"withheld_faults={withheld}"
         )
     lines.append(
         f"Request counters: {json.dumps((data.get('transport_health') or {}).get('counters', {}))}"

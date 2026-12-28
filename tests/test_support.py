@@ -53,3 +53,16 @@ def test_maintainer_reader_accepts_native_ha_wrapper():
     }
     assert summarize({"data": data}) == summarize(data)
     assert envelope["report_id"] in summarize(data)
+
+
+def test_reader_distinguishes_filtered_faults_from_absent_or_legacy_counts():
+    support = support_envelope(SimpleNamespace(history_status={}, last_success=None))
+    unit = {"faults": []}
+    report = {"support": support, "units": {"unit_1": unit}}
+    assert "recorded_faults=0 withheld_faults=unknown" in summarize(report)
+    unit["withheld_faults"] = 2
+    assert "recorded_faults=0 withheld_faults=2" in summarize(report)
+    unit["withheld_faults"] = 0
+    assert "recorded_faults=0 withheld_faults=0" in summarize(report)
+    unit["withheld_faults"] = "filtered"
+    assert "recorded_faults=0 withheld_faults=unknown" in summarize(report)
