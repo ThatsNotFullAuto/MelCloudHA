@@ -157,6 +157,7 @@ class WaterReports:
         self.reader = reader
         self.zone = zone
         self.samples = {}
+        self.invalid_flow = {}
         self.activities = {}
         self.gaps = {}
         self.failed = set()
@@ -176,6 +177,11 @@ class WaterReports:
             if unit in snapshots
         }
         self.samples = {k: v for k, v in self.samples.items() if k[0] in snapshots}
+        self.invalid_flow = {
+            unit: {t for t in stamps if t >= cutoff.timestamp()}
+            for unit, stamps in self.invalid_flow.items()
+            if unit in snapshots
+        }
         self.gaps = {
             k: tuple(g for g in v if g[1] > cutoff) for k, v in self.gaps.items() if k in snapshots
         }
@@ -211,6 +217,10 @@ class WaterReports:
                 bucket = {}
                 old = self.samples.get((identifier, key), [])
                 conflicts = set(series.get("conflicts", {}).get(key, ()))
+                if key == "flow_temperature":
+                    revoked = self.invalid_flow.setdefault(identifier, set())
+                    revoked.difference_update(t for t, _ in series.get(key, ()))
+                    revoked.update(conflicts)
                 for stamp, value in [*old, *series.get(key, [])]:
                     if stamp not in conflicts and 0 <= now.timestamp() - stamp <= 86400:
                         slot = stamp // 600

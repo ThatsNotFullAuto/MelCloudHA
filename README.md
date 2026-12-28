@@ -5,7 +5,25 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.6.0 — Ecodan, ore di attività ed energia per servizio.**
+**Versione 0.7.0 — Ecodan, storico e costi locali.**
+
+In **Configura → Periodo e tariffe** scegli due date incluse oppure lascia entrambe
+vuote. Puoi inserire una riga per decorrenza nel formato `AAAA-MM-GG prezzo valuta`.
+Il prezzo è per kWh elettrico dalla mezzanotte locale e vale per le unità della voce.
+Tariffe e intervalli si eliminano svuotando i campi. Un costo parziale considera solo
+le date coperte dal prezzo. Valute diverse non vengono sommate. Nessun costo fisso.
+
+I sensori di periodo coprono 7 giorni, 30 giorni, mese, anno e date personalizzate.
+Il COP divide le somme sui giorni con coppie utilizzabili. Gli attributi indicano
+anche i singoli kWh disponibili, la copertura sui giorni conclusi e il costo stimato.
+Il sensore Archivio energia indica primo giorno, età delle letture e stato del recupero.
+**Recupera lo storico energia** richiede fino a sette giorni passati di una sola unità,
+saltando quelli completi. Ripeti dopo un limite API o una pausa del Collaudo.
+
+L’archivio separato `.storage/melcloud_diagnostics.energy.<entry_id>` conserva
+90 giorni di dettaglio e i riepiloghi del mese in corso e dei 23 precedenti.
+Se risulta illeggibile, conserva il file e ripristina il backup coerente ad HA fermo.
+Le letture correnti e il registro guasti proseguono.
 
 [Disponibilità dei dati e confronto con MelPump](docs/MELCLOUD_HOME_E_MELPUMP.md).
 L’integrazione usa la sessione Mitsubishi già aperta. Nessuna chiamata a MelPump.

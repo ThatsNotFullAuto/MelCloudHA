@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        homeassistant: ['2026.10.4', latest]
+        homeassistant: ['2026.10.4', '2026.12.3', latest]
         client: ['0.3.1', official]
     steps:
       - uses: actions/checkout@v7.0.1

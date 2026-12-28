@@ -60,7 +60,9 @@
           "change": "Proponi modifica setpoint",
           "dashboard": "Prepara la plancia Ecodan",
           "support": "Assistenza · prepara diagnostica",
-          "diagnostics": "Diagnostica"
+          "diagnostics": "Diagnostica",
+          "energy_settings": "Periodo e tariffe",
+          "energy_recover": "Recupera lo storico energia"
         }
       },
       "settings": {
@@ -156,6 +158,22 @@
       "test_export": {
         "title": "Scarica il rapporto di collaudo",
         "description": "Chiudi questa finestra. Nel menu ⋮ dell'account MELCloud Diagnostics scegli **Scarica la diagnostica**. Il JSON conterrà il rapporto di collaudo, anche parziale. Rimane disponibile dopo la chiusura del browser e il reload. Non servono terminale o credenziali aggiuntive. Controlla date e dati tecnici prima di condividere il file con chi sviluppa. Nessun invio automatico. Non allegare backup o credenziali."
+      },
+      "energy_settings": {
+        "title": "Periodo e tariffe",
+        "description": "Le tariffe valgono per le unità della voce. Inserisci una riga per decorrenza nel formato AAAA-MM-GG prezzo_per_kWh valuta. Le date del periodo sono incluse. Lascia vuoti entrambi gli estremi per disattivare il periodo personalizzato. I dati restano locali.",
+        "data": {
+          "period_start": "Dal giorno",
+          "period_end": "Al giorno",
+          "energy_rates": "Tariffe facoltative"
+        }
+      },
+      "energy_recover": {
+        "title": "Recupera i sette giorni precedenti",
+        "description": "Fino a sette letture Mitsubishi per una pompa. I giorni completi vengono saltati. Vedi l’esito in Archivio energia. Dopo una pausa o un limite di richieste ripeti da qui per riprendere.",
+        "data": {
+          "unit_id": "Pompa"
+        }
       }
     },
     "error": {
@@ -168,7 +186,8 @@
       "test_invalid_duration": "Scegli 20 o 60 minuti.",
       "test_invalid_unit": "Scegli una pompa già configurata.",
       "test_not_started": "Nessun rapporto disponibile.",
-      "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo."
+      "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
+      "energy_schedule": "Controlla date, prezzo non negativo e valuta di tre lettere."
     },
     "abort": {
       "control_disabled": "Modalità sola lettura: abilita prima le modifiche manuali nei permessi di controllo.",
@@ -181,7 +200,9 @@
       "invalid_support_category": "Scegli uno dei problemi elencati.",
       "support_not_loaded": "L’integrazione non è caricata. Dal suo menu abilita la registrazione debug, riprova l’avvio e disabilitala per scaricare il log. Non eliminare la configurazione.",
       "test_not_loaded": "Il collaudo non è caricato. Il monitoraggio ordinario non viene modificato.",
-      "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto."
+      "test_report_ready": "Usa Scarica diagnostica nel menu dell’integrazione per ottenere il rapporto.",
+      "energy_started": "Recupero avviato. Consulta il sensore Archivio energia.",
+      "energy_busy": "Recupero sospeso. Controlla Collaudo, fuso orario e attività in corso."
     }
   },
   "entity": {
@@ -553,6 +574,14 @@
           "unavailable": "Non disponibile",
           "unsupported": "Non accessibile",
           "unknown": "Non verificato"
+        }
+      },
+      "energy_archive": {
+        "state": {
+          "available": "Disponibile",
+          "storage_error": "Errore di archiviazione",
+          "empty": "Nessun dato",
+          "stale": "Ultimi dati conservati"
         }
       }
     }

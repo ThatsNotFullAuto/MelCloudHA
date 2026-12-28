@@ -137,6 +137,15 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
 
 def start_energy(hass, entry, coordinator):
     coordinator.energy = EnergyReports(coordinator.reader, ZoneInfo(hass.config.time_zone))
+    # HA can run a background task immediately, before this function returns.
+    # Restore settled evidence without joining live observations across a restart.
+    coordinator.energy.water = coordinator.water
+    first = datetime.now(coordinator.energy.zone).date() - timedelta(days=1)
+    for identifier in coordinator.data:
+        rows = coordinator.energy_history.archive.days(identifier)
+        coordinator.energy.activities[identifier] = tuple(
+            interval for row in rows if row.day >= first for interval in row.activities
+        )
     start_reports(hass, entry, coordinator, coordinator.energy, 30, "MELCloud daily energy")
 
 
@@ -151,9 +160,19 @@ def start_reports(hass, entry, coordinator, reports, minutes, task_name):
         return stopped or (manager is not None and manager.active)
 
     async def run(now):
-        await reports.refresh(dict(coordinator.data), now, paused)
+        snapshots = dict(coordinator.data)
+        await reports.refresh(snapshots, now, paused)
         if not stopped:
             coordinator.async_update_listeners()
+        if isinstance(reports, EnergyReports) and not paused():
+            history = coordinator.energy_history
+            for (identifier, day), sample in tuple(reports.values.items()):
+                if paused():
+                    return
+                if reports.timestamps.get((identifier, day)) == now and identifier in snapshots:
+                    await history.record(snapshots[identifier], sample, now)
+            if not stopped:
+                coordinator.async_update_listeners()
 
     @callback
     def schedule():

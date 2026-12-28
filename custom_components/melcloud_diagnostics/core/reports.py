@@ -3,7 +3,7 @@
 import asyncio
 from datetime import timedelta
 
-from .balance import daily_balance, merge_activities, observed_interval
+from .balance import daily_balance, exclude_gaps, merge_activities, observed_interval
 from .energy import AmbiguousReport, day_window, source_kind
 from .models import DataError
 
@@ -38,7 +38,8 @@ class EnergyReports:
     def evidence(self, identifier):
         observed = self.activities.get(identifier, ())
         annotations = self.water.activities.get(identifier, ()) if self.water else ()
-        return (*observed, *annotations)
+        gaps = self.water.gaps.get(identifier, ()) if self.water else ()
+        return exclude_gaps((*observed, *annotations), gaps)
 
     def balance(self, identifier, today, offset=0):
         """Share one calculation across sensors. Never allocate a still-open chart hour."""

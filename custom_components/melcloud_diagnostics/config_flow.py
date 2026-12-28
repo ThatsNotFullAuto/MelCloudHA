@@ -259,7 +259,66 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["diagnostics", "support", "dashboard", "settings", "change"],
+            menu_options=[
+                "diagnostics",
+                "energy_settings",
+                "energy_recover",
+                "support",
+                "dashboard",
+                "settings",
+                "change",
+            ],
+        )
+
+    async def async_step_energy_settings(self, user_input=None):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from homeassistant.helpers.selector import DateSelector
+
+        from .history import parse_settings
+
+        errors = {}
+        keys = ("period_start", "period_end", "energy_rates")
+        previous = dict(self.config_entry.options)
+        if user_input is not None:
+            values = {k: user_input[k] for k in keys if user_input.get(k)}
+            try:
+                parse_settings(values, datetime.now(ZoneInfo(self.hass.config.time_zone)).date())
+            except (ValueError, TypeError, AttributeError, OverflowError):
+                errors["base"] = "energy_schedule"
+            else:
+                for key in keys:
+                    previous.pop(key, None)
+                return self.async_create_entry(title="", data={**previous, **values})
+        schema = {}
+        for key in keys:
+            option = vol.Optional(
+                key, description={"suggested_value": previous[key]} if key in previous else {}
+            )
+            schema[option] = (
+                TextSelector(TextSelectorConfig(multiline=True))
+                if key == "energy_rates"
+                else DateSelector()
+            )
+        return self.async_show_form(
+            step_id="energy_settings", data_schema=vol.Schema(schema), errors=errors
+        )
+
+    async def async_step_energy_recover(self, user_input=None):
+        try:
+            runtime = self._runtime()
+        except ControlError:
+            return self.async_abort(reason="not_loaded")
+        units = {unit: snapshot.name for unit, snapshot in runtime.data.items()}
+        if user_input is not None:
+            unit = user_input.get("unit_id")
+            if unit not in units or not runtime.energy_history.recover(runtime.data[unit]):
+                return self.async_abort(reason="energy_busy")
+            return self.async_abort(reason="energy_started")
+        return self.async_show_form(
+            step_id="energy_recover",
+            data_schema=vol.Schema({vol.Required("unit_id"): vol.In(units)}),
         )
 
     def _test_manager(self):

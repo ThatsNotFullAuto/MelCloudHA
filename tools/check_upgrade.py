@@ -160,6 +160,17 @@ async def exercise(directory, stage, version, official=False):
             check(entry.state is config_entries.ConfigEntryState.LOADED, "Setup failed")
             await hass.async_block_till_done()
             runtime = entry.runtime_data
+            if hasattr(runtime, "energy_history"):
+                archive = runtime.energy_history.archive
+                async with asyncio.timeout(30):
+                    while any(len(archive.days(unit)) < 2 for unit in UNITS):
+                        check(not archive.error, "Energy archive not readable")
+                        await asyncio.sleep(0.02)
+                for unit, expected in zip(UNITS, (3, 4), strict=True):
+                    days = archive.days(unit)
+                    check(
+                        len(days) == 2 and all(d.cop == expected for d in days), "Archive mismatch"
+                    )
             check(entry.data == DATA and entry.options == OPTIONS, "Account or options changed")
             check(runtime.gate.writer is None, "Unexpected writer")
             check(set(runtime.data) == set(UNITS), "Unit selection changed")
@@ -205,6 +216,14 @@ async def exercise(directory, stage, version, official=False):
                 "faults": faults,
                 "report": report,
             }
+            if hasattr(runtime, "energy_history"):
+                state["energy"] = [
+                    [
+                        (row.day.isoformat(), row.consumed, row.produced)
+                        for row in archive.days(unit)
+                    ]
+                    for unit in UNITS
+                ]
             if stage == "candidate":
                 check(
                     (await hass.config_entries.async_remove(entry.entry_id))["require_restart"]
@@ -249,6 +268,8 @@ def dashboard_entities(node):
 def verify(initial, state, stage):
     for key in ("entry_id", "report", "faults"):
         check(initial[key] == state[key], f"{stage}: {key} changed")
+    if "energy" in initial:
+        check(initial["energy"] == state.get("energy"), f"{stage}: energy history changed")
     check(initial["entities"].items() <= state["entities"].items(), f"{stage}: entity IDs changed")
     check(set(initial["dashboard"]) <= set(state["dashboard"]), f"{stage}: dashboard lost entities")
     if stage == "rollback":

@@ -236,3 +236,4 @@ async def test_conflict_revokes_warm_cache_and_subsequent_correction_restores_it
     for expected in [12, None, 4]:
         await cache.refresh({UNIT: True}, NOW, lambda: False)
         assert cache.delta_t(UNIT, NOW) == expected
+        assert cache.invalid_flow[UNIT] == ({T - 12} if expected is None else set())

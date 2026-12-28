@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0] - 2026-12-28
+
+Archivio energetico separato con rettifiche, riepiloghi e tariffe a decorrenza. Recupero facoltativo di sette giorni, sospeso durante il Collaudo. Nessun recupero automatico aggiuntivo.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista di riferimento del Collaudo](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.7.0/docs/images/diagnostics-collaudo-running.png)
+
 ## [0.6.0] - 2026-12-28
 
 Bilancio per servizio con ore miste, copertura e residui. La cronologia usa le attività documentate e le osservazioni consecutive della modalità effettiva. Temperatura esterna e ΔT riportano i propri limiti. Nessuna nuova richiesta periodica.

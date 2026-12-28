@@ -10,6 +10,7 @@ from homeassistant.helpers.entity import EntityCategory
 from .core.models import number
 from .energy import ENERGY_SENSORS, EnergySensor, start_energy
 from .entity import DiagnosticEntity
+from .history import HISTORY_SENSORS, History, HistorySensor
 from .service_energy import SERVICE_SENSORS, ServiceSensor
 from .water import WATER_SENSORS, WaterSensor, start_water
 
@@ -132,9 +133,10 @@ DESCRIPTIONS = [
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     known = set()
-    start_energy(hass, entry, coordinator)
+    coordinator.energy_history = History(hass, entry, coordinator)
+    await coordinator.energy_history.archive.async_load()
     start_water(hass, entry, coordinator)
-    coordinator.energy.water = coordinator.water
+    start_energy(hass, entry, coordinator)
 
     def record_modes():
         snapshots = coordinator.data if coordinator.last_update_success else {}
@@ -146,6 +148,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     def discover():
         entities = []
         for identifier, snapshot in coordinator.data.items():
+            for description in HISTORY_SENSORS:
+                marker = (identifier, description.key)
+                if marker not in known:
+                    known.add(marker)
+                    entities.append(HistorySensor(coordinator, identifier, description))
             for description in SERVICE_SENSORS:
                 marker = (identifier, description.key)
                 if marker not in known:
