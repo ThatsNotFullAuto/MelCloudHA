@@ -4,6 +4,9 @@ import asyncio
 import logging
 import re
 import time
+from datetime import UTC
+from email.utils import parsedate_to_datetime
+from math import ceil
 from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
@@ -16,6 +19,34 @@ from .water import WATER_PATH, parse_water, water_params
 
 API_BASE = "https://mobile.bff.melcloudhome.com"
 LOGGER = logging.getLogger(__name__)
+
+
+def _retry_seconds(value: str | None) -> int | None:
+    """Convert Retry-After to a delay once, before switching to monotonic time."""
+    if not value:
+        return None
+    value = value.strip(" \t")
+    if value.isascii() and value.isdigit():
+        # Keep the reports' eight-digit guard without rejecting leading zeros.
+        digits = value.lstrip("0") or "0"
+        return int(digits) if len(digits) <= 8 else None
+    try:
+        when = parsedate_to_datetime(value)
+        if when.tzinfo is None:  # HTTP's legacy asctime format is always UTC.
+            when = when.replace(tzinfo=UTC)
+        return ceil(when.timestamp() - time.time())
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _retry_deadline(response, previous: float, *, minimum: int, default: int = 3600) -> float:
+    """Overlapping responses may extend a pause but must never shorten it."""
+    seconds = _retry_seconds(response.headers.get("Retry-After"))
+    if seconds is None:
+        if response.status == 503:
+            return previous
+        seconds = default
+    return max(previous, time.monotonic() + max(minimum, seconds))
 
 
 def operation_name(path, writer):
@@ -46,24 +77,37 @@ class CloudReader:
         self._auth = auth
         self._auth_lock = auth_lock if auth_lock is not None else asyncio.Lock()
         self._retry_after = 0.0
+        self._energy_retry = 0.0
+        self._water_retry = 0.0
         self.health = health if health is not None else DiagnosticHealth()
         self.schema_observer = None
 
-    async def _access(self):
+    def _check_backoff(self, path: str) -> None:
+        now = time.monotonic()
+        if now < self._retry_after:
+            raise CloudError("Server rate limit: waiting before next request")
+        if path == REPORT_PATH and now < self._energy_retry:
+            raise CloudError("Report backoff")
+        if path == WATER_PATH and now < self._water_retry:
+            raise CloudError("Water report backoff")
+
+    async def _access(self, path: str):
         async with self._auth_lock:
+            self._check_backoff(path)
             try:
-                return await self._auth.async_get_access_token()
+                token = await self._auth.async_get_access_token()
             except MelCloudHomeAuthenticationError:
                 raise AuthenticationError("Cloud authentication failed") from None
             except Exception:
                 raise CloudError("Authentication service unavailable") from None
+        # Another request may have been throttled while we were awaiting the token.
+        self._check_backoff(path)
+        return token
 
     async def energy_day(self, identifier, day, zone):
         """A fixed daily report. Never pass its response to schema capture."""
         params = report_params(identifier, day, zone)
-        if time.monotonic() < max(self._retry_after, getattr(self, "_energy_retry", 0)):
-            raise CloudError("Report backoff")
-        token = await self._access()
+        token = await self._access(REPORT_PATH)
         try:
             async with self._session.request(
                 "GET",
@@ -73,11 +117,8 @@ class CloudReader:
                 timeout=ClientTimeout(total=15),
                 allow_redirects=False,
             ) as response:
-                if response.status == 429:
-                    delay = response.headers.get("Retry-After", "")
-                    self._energy_retry = time.monotonic() + max(
-                        1800, int(delay) if delay.isdigit() and len(delay) <= 8 else 3600
-                    )
+                if response.status in (429, 503):
+                    self._energy_retry = _retry_deadline(response, self._energy_retry, minimum=1800)
                 if response.status != 200:
                     raise CloudError(f"Energy HTTP {response.status}")
                 raw = await response.json(content_type=None)
@@ -88,9 +129,7 @@ class CloudReader:
     async def water_report(self, identifier, now, zone):
         """One fixed read-only request for both temperatures, isolated from controls."""
         params = water_params(identifier, now)
-        if time.monotonic() < max(self._retry_after, getattr(self, "_water_retry", 0)):
-            raise CloudError("Water report backoff")
-        token = await self._access()
+        token = await self._access(WATER_PATH)
         try:
             async with self._session.request(
                 "GET",
@@ -101,10 +140,8 @@ class CloudReader:
                 allow_redirects=False,
             ) as response:
                 status = response.status
-                if status in (403, 404, 429):
-                    delay = response.headers.get("Retry-After", "")
-                    seconds = int(delay) if delay.isdigit() and len(delay) <= 8 else 3600
-                    self._water_retry = time.monotonic() + max(600, seconds)
+                if status in (403, 404, 429, 503):
+                    self._water_retry = _retry_deadline(response, self._water_retry, minimum=600)
                 if status != 200:
                     raise CloudError(f"Water HTTP {status}")
                 raw = await response.json(content_type=None)
@@ -160,10 +197,8 @@ class CloudReader:
             r"/monitor/atwunit/[0-9a-f-]{36}(?:/errorlog)?", path
         ):
             raise PermissionError("Endpoint outside diagnostic allowlist")
-        if time.monotonic() < self._retry_after:
-            raise CloudError("Server rate limit: waiting before next request")
         # All callers construct paths internally from canonical UUIDs.
-        token = await self._access()
+        token = await self._access(path)
         if writer:
             # Authentication can await for seconds: recheck revocation/expiry at send time.
             authorize()
@@ -183,11 +218,11 @@ class CloudReader:
                 )
                 if response.status == 401:
                     raise AuthenticationError("Authentication expired")
-                if response.status == 429:
-                    delay = response.headers.get("Retry-After", "60")
-                    self._retry_after = time.monotonic() + min(
-                        3600, max(60, int(delay) if delay.isdigit() else 60)
+                if response.status in (429, 503):
+                    self._retry_after = _retry_deadline(
+                        response, self._retry_after, minimum=60, default=60
                     )
+                if response.status == 429:
                     raise CloudError("Server rate limit")
                 if response.status in (403, 404) and path.endswith("/errorlog"):
                     raise HistoryUnsupported("History unavailable for this unit/account")
