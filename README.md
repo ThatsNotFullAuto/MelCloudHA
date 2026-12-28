@@ -5,7 +5,9 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.5.0 — report energetici Ecodan tramite MELCloud Home.**
+**Versione 0.5.1 — mandata, ritorno e report energetici Ecodan tramite MELCloud Home.**
+
+Le [temperature del circuito](docs/RELEASE_051.md) hanno orari indipendenti. Il COP giornaliero è il rapporto tra energia termica ed elettrica del report e può basarsi su stime.
 Un report utente è stato analizzato offline per una singola unità. Restano
 non verificate accuratezza fisica, causa P1 e compatibilità di tutti gli impianti.
 Frontend verificato su HA Core **2026.10.4**; versioni CI effettive nei workflow.

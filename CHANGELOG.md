@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.1] - 2026-12-28
+
+**Temperature del circuito Ecodan da MELCloud Home.**
+
+- Due sensori per mandata e ritorno generali. Ogni misura ha il proprio orario.
+- Lettura ogni dieci minuti con la sessione esistente. Dopo 90 minuti senza campioni
+  il valore corrente risulta sconosciuto. La disponibilità dipende dal modello.
+- Nessun collaudo metrologico indipendente. Nessun comando inviato alla pompa.
+
+![Plancia diagnostica](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.5.1/docs/images/dashboard-preview.png)
+
 ## [0.5.0] - 2026-12-28
 
 **Report energetici per Ecodan su MELCloud Home.**

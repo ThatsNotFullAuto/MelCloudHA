@@ -99,8 +99,12 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
 
 
 def start_energy(hass, entry, coordinator):
-    """Use the existing heartbeat only for scheduling. Never await inside a diagnostic poll."""
     coordinator.energy = EnergyReports(coordinator.reader, ZoneInfo(hass.config.time_zone))
+    start_reports(hass, entry, coordinator, coordinator.energy, 30, "MELCloud daily energy")
+
+
+def start_reports(hass, entry, coordinator, reports, minutes, task_name):
+    """Use the existing heartbeat only for scheduling. Never await inside a diagnostic poll."""
     next_due = None
     task = None
     stopped = False
@@ -110,7 +114,7 @@ def start_energy(hass, entry, coordinator):
         return stopped or (manager is not None and manager.active)
 
     async def run(now):
-        await coordinator.energy.refresh(dict(coordinator.data), now, paused)
+        await reports.refresh(dict(coordinator.data), now, paused)
         if not stopped:
             coordinator.async_update_listeners()
 
@@ -124,8 +128,8 @@ def start_energy(hass, entry, coordinator):
             return
         if next_due and now < next_due:
             return
-        next_due = now + timedelta(minutes=30)
-        task = entry.async_create_background_task(hass, run(now), "MELCloud daily energy")
+        next_due = now + timedelta(minutes=minutes)
+        task = entry.async_create_background_task(hass, run(now), task_name)
 
     @callback
     def close():

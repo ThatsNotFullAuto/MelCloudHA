@@ -12,6 +12,7 @@ from aiomelcloudhome.exceptions import MelCloudHomeAuthenticationError
 from .energy import REPORT_PATH, parse_day, report_params
 from .health import DiagnosticHealth
 from .models import DataError, Fault, Snapshot, unit_id
+from .water import WATER_PATH, parse_water, water_params
 
 API_BASE = "https://mobile.bff.melcloudhome.com"
 LOGGER = logging.getLogger(__name__)
@@ -58,16 +59,19 @@ class CloudReader:
                 raise CloudError("Authentication service unavailable") from None
 
     async def energy_day(self, identifier, day, zone):
-        """Only this GET accepts parameters. Never pass its response to schema capture."""
+        """A fixed daily report. Never pass its response to schema capture."""
         params = report_params(identifier, day, zone)
         if time.monotonic() < max(self._retry_after, getattr(self, "_energy_retry", 0)):
             raise CloudError("Report backoff")
         token = await self._access()
         try:
             async with self._session.request(
-                "GET", API_BASE + REPORT_PATH, params=params,
+                "GET",
+                API_BASE + REPORT_PATH,
+                params=params,
                 headers={"Authorization": f"Bearer {token}"},
-                timeout=ClientTimeout(total=15), allow_redirects=False,
+                timeout=ClientTimeout(total=15),
+                allow_redirects=False,
             ) as response:
                 if response.status == 429:
                     delay = response.headers.get("Retry-After", "")
@@ -80,6 +84,33 @@ class CloudReader:
         except (ClientError, TimeoutError, ValueError):
             raise CloudError("Energy report unavailable") from None
         return parse_day(raw, day, zone)
+
+    async def water_report(self, identifier, now, zone):
+        """One fixed read-only request for both temperatures, isolated from controls."""
+        params = water_params(identifier, now)
+        if time.monotonic() < max(self._retry_after, getattr(self, "_water_retry", 0)):
+            raise CloudError("Water report backoff")
+        token = await self._access()
+        try:
+            async with self._session.request(
+                "GET",
+                API_BASE + WATER_PATH,
+                params=params,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=ClientTimeout(total=15),
+                allow_redirects=False,
+            ) as response:
+                status = response.status
+                if status in (403, 404, 429):
+                    delay = response.headers.get("Retry-After", "")
+                    seconds = int(delay) if delay.isdigit() and len(delay) <= 8 else 3600
+                    self._water_retry = time.monotonic() + max(600, seconds)
+                if status != 200:
+                    raise CloudError(f"Water HTTP {status}")
+                raw = await response.json(content_type=None)
+        except (ClientError, TimeoutError, ValueError):
+            raise CloudError("Water report unavailable") from None
+        return parse_water(raw, now, zone)
 
     async def _request(
         self, path: str, *, payload: dict | None = None, writer: bool = False, authorize=None

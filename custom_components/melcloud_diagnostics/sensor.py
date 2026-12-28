@@ -10,6 +10,7 @@ from homeassistant.helpers.entity import EntityCategory
 from .core.models import number
 from .energy import ENERGY_SENSORS, EnergySensor, start_energy
 from .entity import DiagnosticEntity
+from .water import WATER_SENSORS, WaterSensor, start_water
 
 STATUS = [
     ("error_code", "Codice errore"),
@@ -131,10 +132,16 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     known = set()
     start_energy(hass, entry, coordinator)
+    start_water(hass, entry, coordinator)
 
     def discover():
         entities = []
         for identifier, snapshot in coordinator.data.items():
+            for description in WATER_SENSORS:
+                marker = (identifier, description.key)
+                if marker not in known:
+                    known.add(marker)
+                    entities.append(WaterSensor(coordinator, identifier, description))
             for description in ENERGY_SENSORS:
                 marker = (identifier, description.key)
                 if marker not in known:
