@@ -1,7 +1,7 @@
 """Daily MELCloud Home ATW reports. No raw payloads or account data are retained."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
 from .models import DataError, unit_id
@@ -51,6 +51,8 @@ class DayEnergy:
     hours: tuple[EnergyHour, ...] = ()
     expected_hours: int = 24
     anomalies: tuple[str, ...] = ()
+    outside: tuple[tuple[int, float], ...] = ()
+    inventory: dict[str, int | str] = field(default_factory=dict, hash=False)
 
     @property
     def consumed_hours(self) -> int:
@@ -149,21 +151,25 @@ def _instant(raw, zone):
         raise DataError("Invalid report timestamp") from None
 
 
-def _hours(datasets, direction, window, zone):
-    start, end = window
+def _points(datasets, key):
+    """Return only the requested series. Distinguish an empty chart from an absent one."""
     series = [
         item
         for item in datasets
-        if isinstance(item, dict)
-        and item.get("id", item.get("Id")) == "interval_energy_" + direction
+        if isinstance(item, dict) and item.get("id", item.get("Id")) == key
     ]
     if not series:
-        return {}
+        return None
     if len(series) > 1:
         raise _AmbiguousHour("Duplicate energy series")
     points = series[0].get("data", series[0].get("Data"))
     if not isinstance(points, list):
         raise DataError("Missing daily samples")
+    return points
+
+
+def _hours(points, window, zone):
+    start, end = window
     hours = {}
     for point in points:
         if not isinstance(point, dict):
@@ -187,14 +193,24 @@ def _disagrees(total, value):
     return abs(total - value) > TOTAL_TOLERANCE_KWH + 1e-12
 
 
-def _read(report, datasets, direction, window, zone, anomalies):
+def _read(report, datasets, direction, window, zone, anomalies, inventory):
+    field_name = "total" + direction + "energyforperiod"
+    counter = "total_" + direction
+    key = "interval_energy_" + direction
+    inventory[counter] = "empty" if field_name in report else "absent"
     try:
-        total = _amount(report.get("total" + direction + "energyforperiod"))
+        total = _amount(report.get(field_name))
+        if total is not None:
+            inventory[counter] = "available"
     except DataError:
+        inventory[counter] = "invalid"
         anomalies.add("invalid_report")
         total = None
+    inventory[key] = "invalid"
+    inventory[key + "_points"] = 0
     try:
-        hours = _hours(datasets, direction, window, zone)
+        points = _points(datasets, key)
+        hours = _hours(points or (), window, zone)
         value = math.fsum(hours.values()) if hours else None
     except _AmbiguousHour:
         anomalies.add("ambiguous_hours")
@@ -202,9 +218,54 @@ def _read(report, datasets, direction, window, zone, anomalies):
     except (DataError, OverflowError):
         anomalies.add("invalid_report")
         return total, {}, None
+    inventory[key] = "available" if hours else ("absent" if points is None else "empty")
+    inventory[key + "_points"] = len(hours)
     if total is not None and value is not None and _disagrees(total, value):
         anomalies.add("inconsistent_totals")
     return total, hours, value
+
+
+def _outside(datasets, window, zone, inventory):
+    """Keep the chart's own times, even when no kWh sample exists at those times."""
+    key = "outside_temperature"
+    inventory[key + "_points"] = 0
+    try:
+        points = _points(datasets, key)
+    except DataError:
+        inventory[key] = "invalid"
+        return ()
+    if not points:
+        inventory[key] = "absent" if points is None else "empty"
+        return ()
+    start, end = window
+    values = {}
+    invalid = False
+    for point in points:
+        if not isinstance(point, dict):
+            invalid = True
+            continue
+        try:
+            stamp = _instant(point.get("x", point.get("X")), zone)
+            raw = point.get("y", point.get("Y"))
+            if not start <= stamp < end or raw is None:
+                continue
+            value = float(raw)
+            if isinstance(raw, bool) or not math.isfinite(value) or not -100 < value < 100:
+                invalid = True
+                continue
+        except (ValueError, TypeError, OverflowError):
+            invalid = True
+            continue
+        instant = int(stamp.timestamp())
+        if instant in values and values[instant] != value:
+            invalid = True
+            values[instant] = None
+        else:
+            values[instant] = value
+    series = tuple(sorted((stamp, value) for stamp, value in values.items() if value is not None))
+    inventory[key + "_points"] = len(series)
+    inventory[key] = "invalid" if invalid else ("available" if series else "empty")
+    return series
 
 
 def _validate_period(report, identifier):
@@ -274,8 +335,15 @@ def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) ->
     if "from" not in report and "to" not in report and _wrong_day(datasets, start, end, zone):
         raise DataError("Unexpected daily chart")
     window = (start, end)
-    electric, consumed, sum_in = _read(report, datasets, "consumed", window, zone, anomalies)
-    thermal, produced, sum_out = _read(report, datasets, "produced", window, zone, anomalies)
+    inventory = {"service_fields": "unverified"}
+    electric, consumed, sum_in = _read(
+        report, datasets, "consumed", window, zone, anomalies, inventory
+    )
+    thermal, produced, sum_out = _read(
+        report, datasets, "produced", window, zone, anomalies, inventory
+    )
+    inventory["paired_hours"] = len(consumed.keys() & produced.keys())
+    outside = _outside(datasets, window, zone, inventory)
     if consumed and produced and consumed.keys() != produced.keys():
         anomalies.add("unaligned_hours")
 
@@ -297,7 +365,7 @@ def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) ->
             electric = sum_in
         if thermal is None:
             thermal = sum_out
-    if electric is None and thermal is None:
+    if electric is None and thermal is None and not outside:
         if "ambiguous_hours" in anomalies:
             raise AmbiguousReport("Ambiguous energy intervals")
         raise DataError("No energy readings")
@@ -313,4 +381,6 @@ def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) ->
         hours=hours,
         expected_hours=(end - start) // HOUR,
         anomalies=tuple(sorted(anomalies)),
+        outside=outside,
+        inventory=inventory,
     )

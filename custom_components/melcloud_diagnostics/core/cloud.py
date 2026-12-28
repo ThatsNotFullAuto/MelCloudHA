@@ -110,7 +110,7 @@ class CloudReader:
                 raw = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError):
             raise CloudError("Water report unavailable") from None
-        return parse_water(raw, now, zone)
+        return parse_water(raw, now, zone, identifier=params["unitId"])
 
     async def _request(
         self, path: str, *, payload: dict | None = None, writer: bool = False, authorize=None

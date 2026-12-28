@@ -3,10 +3,22 @@
 import math
 from datetime import UTC, datetime, timedelta
 
+from .balance import Activity, merge_activities
+from .energy import day_window
 from .models import DataError, unit_id
 
 WATER_PATH = "/report/v1/internaltemperatures"
 WATER_FIELDS = ("flow_temperature", "return_temperature")
+MAX_SAMPLE_AGE = 90 * 60
+MAX_SAMPLE_DISTANCE = 5 * 60
+_PREFIX = "REPORT.COMFORT_GRAPH.OVERLAY_KEY."
+_LABELS = {
+    _PREFIX + "HEATING": "heating",
+    _PREFIX + "HOT_WATER": "dhw",
+    _PREFIX + "COOLING": "cooling",
+    _PREFIX + "LEGIONELLA": "legionella",
+    _PREFIX + "FREEZE_STAT": "freeze",
+}
 
 
 def water_params(identifier, now):
@@ -32,17 +44,71 @@ def _instant(raw, zone):
     return stamp.astimezone(UTC)
 
 
-def parse_water(raw, now, zone):
+def delta_t(flow, return_, now):
+    """Compare only the latest two actual samples. No interpolation or nearest fallback."""
+    if not flow or not return_ or now.tzinfo is None:
+        return None
+    for stamp, value in (flow, return_):
+        if not 0 <= now.timestamp() - stamp <= MAX_SAMPLE_AGE or not math.isfinite(value):
+            return None
+    if abs(flow[0] - return_[0]) > MAX_SAMPLE_DISTANCE:
+        return None
+    return flow[1] - return_[1]
+
+
+def _annotations(raw, identifier, zone, cutoff, stop):
+    """Allow only explicitly labelled operating intervals. Unlabelled bands are gaps."""
+    if not isinstance(raw, list):
+        return ()
+    gaps = []
+    bands = []
+    for band in raw:
+        if not isinstance(band, dict):
+            continue
+        try:
+            start = max(cutoff, _instant(band.get("xMin"), zone))
+            end = min(stop, _instant(band.get("xMax"), zone))
+        except (ValueError, TypeError, OverflowError):
+            continue
+        if end <= start:
+            continue
+        label = band.get("label")
+        if isinstance(label, str) and label in _LABELS:
+            bands.append((start, end, _LABELS[label]))
+        elif not label:
+            gaps.append((start, end))
+    gaps.sort()
+    intervals = []
+    for start, end, mode in bands:
+        for left, right in gaps:
+            if left >= end:
+                break
+            if left > start:
+                intervals.append(Activity(identifier, start, left, mode))
+            start = max(start, right)
+        if start < end:
+            intervals.append(Activity(identifier, start, end, mode))
+    return merge_activities(intervals, cutoff)
+
+
+def parse_water(raw, now, zone, identifier=None):
     if isinstance(raw, list) and len(raw) == 1:
         raw = raw[0]
     if not isinstance(raw, dict) or not isinstance(raw.get("datasets"), list):
         raise DataError("Invalid water report")
+    if identifier and "unitId" in raw and raw["unitId"] != identifier:
+        raise DataError("Unexpected water report unit")
     try:
         echo = _instant(raw.get("to"), zone)
     except (ValueError, TypeError, OverflowError):
         echo = None
     result = {}
     cutoff = now.astimezone(UTC) - timedelta(hours=24)
+    if identifier:
+        stop = min(now, echo) if echo else now
+        intervals = _annotations(raw.get("annotations"), identifier, zone, cutoff, stop)
+        if intervals:
+            result["activities"] = intervals
     for dataset in raw["datasets"]:
         if not isinstance(dataset, dict):
             continue
@@ -80,18 +146,47 @@ class WaterReports:
         self.reader = reader
         self.zone = zone
         self.samples = {}
+        self.activities = {}
         self.failed = set()
 
+    def delta_t(self, identifier, now):
+        if identifier in self.failed:
+            return None
+        flow, return_ = (self.samples.get((identifier, key)) for key in WATER_FIELDS)
+        return delta_t(flow[-1] if flow else None, return_[-1] if return_ else None, now)
+
     async def refresh(self, snapshots, now, paused):
-        for identifier in snapshots:
+        yesterday = now.astimezone(self.zone).date() - timedelta(days=1)
+        cutoff, _ = day_window(yesterday, self.zone)
+        self.activities = {
+            unit: merge_activities(rows, cutoff)
+            for unit, rows in self.activities.items()
+            if unit in snapshots
+        }
+        self.samples = {k: v for k, v in self.samples.items() if k[0] in snapshots}
+        self.failed.intersection_update(snapshots)
+        for identifier, snapshot in snapshots.items():
             if paused():
                 return
+            declared = getattr(snapshot, "time_zone", None)
+            if isinstance(declared, str) and declared and declared != str(self.zone):
+                self.failed.add(identifier)
+                self.activities.pop(identifier, None)
+                for key in WATER_FIELDS:
+                    self.samples.pop((identifier, key), None)
+                continue
             try:
                 series = await self.reader.water_report(identifier, now, self.zone)
+                if paused():
+                    return
             except Exception:
                 self.failed.add(identifier)
                 continue
             self.failed.discard(identifier)
+            if intervals := series.get("activities"):
+                self.activities[identifier] = merge_activities(
+                    (*self.activities.get(identifier, ()), *intervals), cutoff
+                )
             for key in WATER_FIELDS:
                 bucket = {}
                 old = self.samples.get((identifier, key), [])

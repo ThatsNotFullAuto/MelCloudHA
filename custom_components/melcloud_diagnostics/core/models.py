@@ -77,6 +77,7 @@ class Snapshot:
     rssi: float | None
     ftc_model: str | None
     source: str = "melcloud_home"
+    time_zone: str | None = None
 
     @classmethod
     def parse(cls, raw: dict, now: datetime) -> "Snapshot":
@@ -110,6 +111,7 @@ class Snapshot:
             boolean(raw.get("isInError", settings.get("IsInError"))),
             number(raw.get("rssi")),
             str(raw["ftcModel"]) if raw.get("ftcModel") is not None else None,
+            time_zone=raw.get("timeZone") if isinstance(raw.get("timeZone"), str) else None,
         )
 
 

@@ -3,7 +3,8 @@
 import asyncio
 from datetime import timedelta
 
-from .energy import AmbiguousReport, source_kind
+from .balance import daily_balance, merge_activities, observed_interval
+from .energy import AmbiguousReport, day_window, source_kind
 from .models import DataError
 
 
@@ -16,6 +17,42 @@ class EnergyReports:
         self.updated = {}
         self.timestamps = {}
         self.failures = {}
+        self.activities = {}
+        self._previous = {}
+        self._balances = {}
+        self.water = None
+
+    def observe(self, snapshots, now):
+        """Only bridge consecutive successful polls. An empty poll breaks every chain."""
+        yesterday = now.astimezone(self.zone).date() - timedelta(days=1)
+        cutoff, _ = day_window(yesterday, self.zone)
+        for unit, current in snapshots.items():
+            previous = self._previous.get(unit)
+            if previous and previous.observed_at == current.observed_at:
+                continue
+            interval = observed_interval(previous, current)
+            rows = self.activities.get(unit, ())
+            self.activities[unit] = merge_activities((*rows, interval) if interval else rows, cutoff)
+        self._previous = dict(snapshots)
+
+    def evidence(self, identifier):
+        observed = self.activities.get(identifier, ())
+        annotations = self.water.activities.get(identifier, ()) if self.water else ()
+        return (*observed, *annotations)
+
+    def balance(self, identifier, today, offset=0):
+        """Share one calculation across sensors. Never allocate a still-open chart hour."""
+        report = self.get(identifier, today, offset)
+        if report is None:
+            return None
+        key = identifier, report.day
+        acquired = self.timestamps.get(key, self.updated.get(identifier))
+        evidence = self.evidence(identifier)
+        previous = self._balances.get(key)
+        if previous is None or previous[:3] != (report, acquired, evidence):
+            result = daily_balance(identifier, report, self.zone, evidence, now=acquired)
+            self._balances[key] = (report, acquired, evidence, result)
+        return self._balances[key][3]
 
     def get(self, identifier, today, offset=0):
         return self.values.get((identifier, today - timedelta(days=offset)))
@@ -23,6 +60,8 @@ class EnergyReports:
     async def refresh(self, snapshots, now, paused):
         today = now.astimezone(self.zone).date()
         yesterday = today - timedelta(days=1)
+        self._balances.clear()
+        self.activities = {k: v for k, v in self.activities.items() if k in snapshots}
         self.failures = {
             k: v
             for k, v in self.failures.items()
@@ -46,6 +85,14 @@ class EnergyReports:
             if paused():
                 return
             flags = unit.capabilities
+            declared = getattr(unit, "time_zone", None)
+            if isinstance(declared, str) and declared and declared != str(self.zone):
+                # Never silently interpret a different unit's wall clock in HA time.
+                self.status[identifier] = "timezone_mismatch"
+                for day in (today, yesterday):
+                    self.values.pop((identifier, day), None)
+                    self.failures[identifier, day] = "timezone_mismatch"
+                continue
             if all(
                 flags.get("has" + kind + "Energy" + direction) is False
                 for kind in ("Measured", "Estimated")
