@@ -15,6 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         homeassistant: ['2026.10.4', latest]
+        client: ['0.3.1', official]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -23,13 +24,21 @@ jobs:
       - name: Install dependencies
         env:
           HA_VERSION: ${{ matrix.homeassistant }}
+          CLIENT: ${{ matrix.client }}
         run: |
-          python -m pip install pytest pytest-asyncio ruff aiomelcloudhome==0.3.1
+          python -m pip install pytest pytest-asyncio ruff
           if [ "$HA_VERSION" = latest ]; then
             python -m pip install homeassistant
           else
             python -m pip install "homeassistant==$HA_VERSION"
           fi
+          if [ "$CLIENT" = official ]; then
+            requirement=$(python -c 'import json, pathlib, homeassistant; p=pathlib.Path(homeassistant.__file__).parent/"components/melcloud_home/manifest.json"; print(next(r for r in json.loads(p.read_text())["requirements"] if r.startswith("aiomelcloudhome==")))')
+            python -m pip install "$requirement"
+          else
+            python -m pip install "aiomelcloudhome==$CLIENT"
+          fi
+          python -c "from importlib.metadata import version;print('Client', version('aiomelcloudhome'))"
       - name: Record resolved Home Assistant version
         run: |
           python -c "from importlib.metadata import version; print('Resolved Home Assistant: ' + version('homeassistant'))" | tee -a "$GITHUB_STEP_SUMMARY"

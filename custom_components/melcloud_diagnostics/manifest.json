@@ -4,11 +4,11 @@
   "version": "0.5.1",
   "config_flow": true,
   "dependencies": ["zeroconf"],
+  "after_dependencies": ["melcloud_home"],
   "documentation": "https://github.com/ThatsNotFullAuto/MelCloudHA#readme",
   "issue_tracker": "https://github.com/ThatsNotFullAuto/MelCloudHA/issues",
   "codeowners": ["@ThatsNotFullAuto"],
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "loggers": ["custom_components.melcloud_diagnostics"],
-  "requirements": ["aiomelcloudhome==0.3.1"]
+  "loggers": ["custom_components.melcloud_diagnostics"]
 }
