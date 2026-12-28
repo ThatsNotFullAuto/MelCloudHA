@@ -7,19 +7,39 @@ from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from .models import DataError, unit_id
 
 REPORT_PATH = "/report/v1/combined-energy"
+# Allow for the cloud rounding its counters independently of the hourly chart.
+TOTAL_TOLERANCE_KWH = 0.051
+HOUR = timedelta(hours=1)
+
+
+def day_window(day: date, zone: tzinfo) -> tuple[datetime, datetime]:
+    """The two local midnights in UTC. The end is exclusive."""
+    start = datetime.combine(day, time.min, tzinfo=zone)
+    return start.astimezone(UTC), (start + timedelta(days=1)).astimezone(UTC)
 
 
 def report_params(identifier: str, day: date, zone: tzinfo) -> dict[str, str]:
-    def boundary(local_day):
-        instant = datetime.combine(local_day, time.min, tzinfo=zone).astimezone(UTC)
-        return instant.strftime("%Y-%m-%dT%H:%M:%S.0000000Z")
-
+    start, end = day_window(day, zone)
+    fmt = "%Y-%m-%dT%H:%M:%S.0000000Z"
     return {
         "unitId": unit_id(identifier),
         "period": "Daily",
-        "from": boundary(day),
-        "to": boundary(day + timedelta(days=1)),
+        "from": start.strftime(fmt),
+        "to": end.strftime(fmt),
     }
+
+
+@dataclass(frozen=True)
+class EnergyHour:
+    """One UTC hour. Missing readings do not imply zero consumption or production."""
+
+    start: datetime
+    consumed: float | None
+    produced: float | None
+
+    @property
+    def end(self) -> datetime:
+        return self.start + HOUR
 
 
 @dataclass(frozen=True)
@@ -27,12 +47,59 @@ class DayEnergy:
     day: date
     consumed: float | None
     produced: float | None
+    method: str = "totals"
+    hours: tuple[EnergyHour, ...] = ()
+    expected_hours: int = 24
+    anomalies: tuple[str, ...] = ()
 
     @property
-    def cop(self):
-        if not self.consumed or self.produced is None:
+    def consumed_hours(self) -> int:
+        return sum(h.consumed is not None for h in self.hours)
+
+    @property
+    def produced_hours(self) -> int:
+        return sum(h.produced is not None for h in self.hours)
+
+    @property
+    def paired_hours(self) -> int:
+        return sum(h.consumed is not None and h.produced is not None for h in self.hours)
+
+    @property
+    def cop(self) -> float | None:
+        if self.method == "unpaired" or not self.consumed or self.produced is None:
             return None
-        return round(self.produced / self.consumed, 3)
+        ratio = self.produced / self.consumed
+        return ratio if math.isfinite(ratio) else None
+
+    @property
+    def quality(self) -> str:
+        if self.cop is None:
+            return "unavailable"
+        if self.anomalies:
+            return "anomalous"
+        if self.method == "hourly" and self.paired_hours < self.expected_hours:
+            return "partial"
+        return "complete"
+
+    @property
+    def reason(self) -> str | None:
+        if self.method == "unpaired" and self.anomalies:
+            return self.anomalies[0]
+        if self.consumed is None:
+            return "missing_consumption"
+        if self.produced is None:
+            return "missing_production"
+        if self.consumed == 0:
+            return "zero_consumption"
+        if self.method == "unpaired":
+            return "mixed_sources"
+        if self.cop is None:
+            return "invalid_report"
+        if self.anomalies:
+            return self.anomalies[0]
+        if self.quality == "partial":
+            return "partial_hours"
+        return None
 
 
 def source_kind(capabilities, direction):
@@ -60,12 +127,80 @@ def _amount(raw):
     return value
 
 
-def _local_time(raw, zone):
+class _AmbiguousHour(DataError):
+    """A local clock label alone cannot identify the reported interval."""
+
+
+def _instant(raw, zone):
     try:
-        point = datetime.fromisoformat(raw)
-    except (ValueError, TypeError):
+        stamp = datetime.fromisoformat(raw)
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=zone)
+            if stamp.utcoffset() != stamp.replace(fold=1).utcoffset():
+                raise _AmbiguousHour("Ambiguous local hour")
+        return stamp.astimezone(UTC)
+    except _AmbiguousHour:
+        raise
+    except (TypeError, ValueError, OverflowError):
         raise DataError("Invalid report timestamp") from None
-    return point.astimezone(zone) if point.tzinfo else point.replace(tzinfo=zone)
+
+
+def _hours(datasets, direction, window, zone):
+    start, end = window
+    series = [
+        item
+        for item in datasets
+        if isinstance(item, dict)
+        and item.get("id", item.get("Id")) == "interval_energy_" + direction
+    ]
+    if not series:
+        return {}
+    if len(series) > 1:
+        raise _AmbiguousHour("Duplicate energy series")
+    points = series[0].get("data", series[0].get("Data"))
+    if not isinstance(points, list):
+        raise DataError("Missing daily samples")
+    hours = {}
+    for point in points:
+        if not isinstance(point, dict):
+            raise DataError("Invalid hourly sample")
+        stamp = _instant(point.get("x", point.get("X")), zone)
+        if not start <= stamp < end:
+            continue
+        if (stamp - start) % HOUR or stamp + HOUR > end:
+            raise DataError("Unexpected hourly interval")
+        value = _amount(point.get("y", point.get("Y")))
+        if value is None:
+            continue
+        if stamp in hours:
+            raise _AmbiguousHour("Duplicate energy hour")
+        hours[stamp] = value
+    return hours
+
+
+def _disagrees(total, value):
+    # Keep the threshold inclusive despite binary floating-point subtraction.
+    return abs(total - value) > TOTAL_TOLERANCE_KWH + 1e-12
+
+
+def _read(report, datasets, direction, window, zone, anomalies):
+    try:
+        total = _amount(report.get("total" + direction + "energyforperiod"))
+    except DataError:
+        anomalies.add("invalid_report")
+        total = None
+    try:
+        hours = _hours(datasets, direction, window, zone)
+        value = math.fsum(hours.values()) if hours else None
+    except _AmbiguousHour:
+        anomalies.add("ambiguous_hours")
+        return total, {}, None
+    except (DataError, OverflowError):
+        anomalies.add("invalid_report")
+        return total, {}, None
+    if total is not None and value is not None and _disagrees(total, value):
+        anomalies.add("inconsistent_totals")
+    return total, hours, value
 
 
 def parse_day(raw, day: date, zone: tzinfo) -> DayEnergy:
@@ -73,54 +208,56 @@ def parse_day(raw, day: date, zone: tzinfo) -> DayEnergy:
         raw = raw[0]
     if not isinstance(raw, dict):
         raise DataError("Expected one daily report")
-    report = {k.casefold(): v for k, v in raw.items()}
-    if report.get("from") and _local_time(report["from"], zone).date() != day:
-        raise DataError("Unexpected report date")
-    datasets = report.get("datasets") or []
+    report = {k.casefold(): v for k, v in raw.items() if isinstance(k, str)}
+    start, end = day_window(day, zone)
+    if "from" in report and _instant(report["from"], zone) != start:
+        raise DataError("Unexpected report start")
+    # The response may use an inclusive 23:59:59 local end instead of the
+    # exclusive next midnight requested in UTC.
+    if "to" in report and not end - timedelta(seconds=1) <= _instant(report["to"], zone) <= end:
+        raise DataError("Unexpected report end")
+    anomalies = set()
+    datasets = report.get("datasets", [])
     if not isinstance(datasets, list):
-        raise DataError("Invalid energy series")
+        anomalies.add("invalid_report")
+        datasets = []
 
-    def read(direction):
-        total = _amount(report.get("total" + direction + "energyforperiod"))
-        series = [
-            item
-            for item in datasets
-            if isinstance(item, dict)
-            and item.get("id", item.get("Id")) == "interval_energy_" + direction
-        ]
-        if len(series) > 1:
-            raise DataError("Ambiguous energy series")
-        if not series:
-            return total
-        points = series[0].get("data", series[0].get("Data"))
-        if not isinstance(points, list):
-            raise DataError("Missing daily samples")
-        hours = {}
-        for point in points:
-            if not isinstance(point, dict):
-                raise DataError("Invalid hourly sample")
-            hour = _local_time(point.get("x", point.get("X")), zone)
-            if hour.date() != day:
-                continue
-            value = _amount(point.get("y", point.get("Y")))
-            if value is None:
-                continue
-            stamp = hour.astimezone(UTC)
-            if stamp in hours and total is None:
-                raise DataError("Ambiguous local hour")
-            hours[stamp] = value
-        if not hours:
-            return total if total else None
-        value = round(math.fsum(hours.values()), 6)
-        # Prefer the hourly series for precision, unless the daily counter includes
-        # extra coverage (notably a repeated autumn hour).
-        if total is not None and abs(total - value) > 0.051:
-            if not total and value > 0:
-                raise DataError("Inconsistent daily total")
-            return total
-        return value
+    window = (start, end)
+    electric, consumed, sum_in = _read(report, datasets, "consumed", window, zone, anomalies)
+    thermal, produced, sum_out = _read(report, datasets, "produced", window, zone, anomalies)
+    if consumed and produced and consumed.keys() != produced.keys():
+        anomalies.add("unaligned_hours")
 
-    result = DayEnergy(day, read("consumed"), read("produced"))
-    if result.consumed is None and result.produced is None:
+    if electric is not None and thermal is not None:
+        method = "totals"
+        # A counter cannot legitimately read zero when its chart shows more
+        # than the rounding allowance. Do not publish a spurious zero COP.
+        if (electric == 0 and sum_in and _disagrees(0, sum_in)) or (
+            thermal == 0 and sum_out and _disagrees(0, sum_out)
+        ):
+            method = "unpaired"
+    elif consumed and consumed.keys() == produced.keys():
+        method = "hourly"
+        electric, thermal = sum_in, sum_out
+    else:
+        # Retain independent kWh, but never divide a counter by an hourly sum.
+        method = "unpaired"
+        if electric is None:
+            electric = sum_in
+        if thermal is None:
+            thermal = sum_out
+    if electric is None and thermal is None:
         raise DataError("No energy readings")
-    return result
+    hours = tuple(
+        EnergyHour(stamp, consumed.get(stamp), produced.get(stamp))
+        for stamp in sorted(consumed.keys() | produced.keys())
+    )
+    return DayEnergy(
+        day,
+        electric,
+        thermal,
+        method=method,
+        hours=hours,
+        expected_hours=(end - start) // HOUR,
+        anomalies=tuple(sorted(anomalies)),
+    )

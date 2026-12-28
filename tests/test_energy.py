@@ -54,7 +54,12 @@ async def test_daily_get(auth):
     reader = CloudReader(session, auth)
     reader.schema_observer = Mock()
     d = await reader.energy_day(UNIT, DAY, ROME)
-    assert d.day == DAY and d.consumed == 1.65 and d.produced == 6.6 and d.cop == 4
+    assert d.day == DAY and d.consumed == 1.65 and d.produced == 6.6
+    # One shared hour is insufficient when the second hour is missing on one side.
+    assert d.cop is None and d.reason == "unaligned_hours"
+    aligned = payload()
+    aligned[0]["datasets"][1]["data"].append({"x": "2026-03-29T03:00:00", "y": 0.0})
+    assert parse_day(aligned, DAY, ROME).cop == 4
     args, kwargs = session.request.call_args
     assert args == ("GET", "https://mobile.bff.melcloudhome.com/report/v1/combined-energy")
     assert kwargs["allow_redirects"] is False
