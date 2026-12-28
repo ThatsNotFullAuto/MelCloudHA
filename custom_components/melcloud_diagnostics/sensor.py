@@ -12,6 +12,7 @@ from .energy import ENERGY_SENSORS, EnergySensor, start_energy
 from .entity import DiagnosticEntity
 from .history import HISTORY_SENSORS, History, HistorySensor
 from .insights import RULE_SENSORS, Insights, RuleSensor
+from .local import LocalMeters, SelectedCOP
 from .service_energy import SERVICE_SENSORS, ServiceSensor
 from .water import WATER_SENSORS, WaterSensor, start_water
 
@@ -151,10 +152,16 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entry.async_on_unload(coordinator.async_add_listener(insights.refresh))
     if coordinator.test_manager:
         entry.async_on_unload(coordinator.test_manager.async_add_listener(insights.pause_changed))
+    meters = coordinator.meters = LocalMeters(coordinator, entry.options)
 
     def discover():
         entities = []
         for identifier, snapshot in coordinator.data.items():
+            for unit, service in meters.mappings:
+                marker = (unit, f"selected_cop_{service}")
+                if unit == identifier and marker not in known:
+                    known.add(marker)
+                    entities.append(SelectedCOP(coordinator, identifier, service))
             for description in RULE_SENSORS:
                 marker = (identifier, description.key)
                 if marker not in known:

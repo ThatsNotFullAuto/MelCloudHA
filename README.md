@@ -5,7 +5,12 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.8.0 — Ecodan, storico e indicazioni statistiche.**
+**Versione 0.9.0 — Ecodan e fonti locali facoltative.**
+
+Il percorso solo cloud rimane completo. **Fonti locali sperimentali** consente
+di associare esplicitamente due sensori HA conformi al [contratto dei kWh di
+ieri](docs/FONTI_LOCALI.md). L’adattatore è disattivato di default. Le prove
+usano dati sintetici. Nessuna verifica su hardware ESPHome o Asgard.
 
 In **Configura → Soglie e avvisi** puoi attivare le notifiche locali di Home
 Assistant. Di base restano spente. Guarda prima le prove nei cinque sensori

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0] - 2026-12-28
+
+Contratto per due sensori ESPHome di energia giornaliera. Associazione esplicita e facoltativa, cambio della coppia completa in caso di indisponibilità e provenienza visibile. Nessuna scrittura sul bus, nessuna compatibilità hardware presunta.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista di riferimento del Collaudo](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.9.0/docs/images/diagnostics-collaudo-running.png)
+
 ## [0.8.0] - 2026-12-28
 
 Cinque regole statistiche espongono finestra, evidenze, motivo e verifica suggerita. Confronti COP per servizio su giornate omogenee. Soglie configurabili, notifiche locali facoltative e riepilogo aggregato autorizzato separato dal Collaudo.

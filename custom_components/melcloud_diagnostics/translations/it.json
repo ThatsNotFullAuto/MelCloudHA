@@ -64,7 +64,8 @@
           "energy_settings": "Periodo e tariffe",
           "energy_recover": "Recupera lo storico energia",
           "rule_settings": "Soglie e avvisi",
-          "rule_export": "Riepilogo statistico"
+          "rule_export": "Riepilogo statistico",
+          "local_target": "Fonti locali sperimentali"
         }
       },
       "settings": {
@@ -204,6 +205,25 @@
       "rule_summary": {
         "title": "Riepilogo statistico",
         "description": "Copia solo ciò che vuoi condividere. Nessun invio automatico.\n\n```json\n{summary}\n```"
+      },
+      "local_target": {
+        "title": "Fonti locali sperimentali",
+        "description": "Scegli una sola unità e un servizio da associare o disattivare. Il percorso solo cloud resta indipendente.",
+        "data": {
+          "unit_id": "Unità",
+          "service": "Servizio"
+        }
+      },
+      "local_inputs": {
+        "title": "Fonti locali sperimentali",
+        "description": "Solo per due sensori ESPHome conformi al contratto dei kWh di ieri. Verifica prima periodo, origine, tipo di misura e azzeramenti. Se il perimetro cloud è ignoto non viene calcolata la discordanza. Disattiva per rimuovere questa associazione. Nessuna scrittura sul bus.",
+        "data": {
+          "enabled": "Abilita questa coppia",
+          "consumed": "Energia elettrica",
+          "produced": "Energia termica",
+          "cloud_scope": "Ausiliari nel report cloud",
+          "prefer_local": "Preferisci la coppia locale"
+        }
       }
     },
     "error": {
@@ -219,7 +239,9 @@
       "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
       "energy_schedule": "Controlla date, prezzo non negativo e valuta di tre lettere.",
       "rule_settings": "Verifica le soglie e le percentuali.",
-      "rule_export": "Seleziona almeno una regola disponibile e autorizza il riepilogo."
+      "rule_export": "Seleziona almeno una regola disponibile e autorizza il riepilogo.",
+      "local_inputs": "Seleziona due sensori diversi.",
+      "local_reuse": "Uno dei sensori risulta già associato."
     },
     "abort": {
       "control_disabled": "Modalità sola lettura: abilita prima le modifiche manuali nei permessi di controllo.",
@@ -656,6 +678,15 @@
           "suspended": "Valutazione sospesa",
           "alert": "Da verificare"
         }
+      },
+      "selected_cop_total": {
+        "name": "COP totale ieri per fonte"
+      },
+      "selected_cop_heating": {
+        "name": "COP riscaldamento ieri per fonte"
+      },
+      "selected_cop_dhw": {
+        "name": "COP ACS ieri per fonte"
       }
     }
   }

@@ -64,7 +64,8 @@
           "energy_settings": "Period and rates",
           "energy_recover": "Retrieve energy history",
           "rule_settings": "Thresholds and alerts",
-          "rule_export": "Statistical summary"
+          "rule_export": "Statistical summary",
+          "local_target": "Experimental local sources"
         }
       },
       "settings": {
@@ -204,6 +205,25 @@
       "rule_summary": {
         "title": "Statistical summary",
         "description": "Copy only what you wish to share. Nothing is sent automatically.\n\n```json\n{summary}\n```"
+      },
+      "local_target": {
+        "title": "Experimental local sources",
+        "description": "Choose one unit and service to configure or disconnect. Cloud sensors stay independent.",
+        "data": {
+          "unit_id": "Unit",
+          "service": "Service"
+        }
+      },
+      "local_inputs": {
+        "title": "Experimental local sources",
+        "description": "Only for two ESPHome sensors implementing the contract for yesterday’s kWh. Verify the period, source, measurement type and resets. An unknown cloud boundary prevents comparison. Disable to remove this association. No bus writes.",
+        "data": {
+          "enabled": "Enable this pair",
+          "consumed": "Electrical energy",
+          "produced": "Thermal energy",
+          "cloud_scope": "Auxiliaries in cloud report",
+          "prefer_local": "Prefer local pair"
+        }
       }
     },
     "error": {
@@ -219,7 +239,9 @@
       "test_compare_after_stop": "Esegui il confronto dopo il completamento o lo stop del collaudo.",
       "energy_schedule": "Check dates, non-negative price and three-letter currency.",
       "rule_settings": "Check thresholds and percentages.",
-      "rule_export": "Select at least one available rule and authorize the summary."
+      "rule_export": "Select at least one available rule and authorize the summary.",
+      "local_inputs": "Select two different sensors.",
+      "local_reuse": "One of the sensors is already assigned."
     },
     "abort": {
       "control_disabled": "Read-only mode: enable manual changes in Control permissions first.",
@@ -656,6 +678,15 @@
           "suspended": "Evaluation suspended",
           "alert": "Check needed"
         }
+      },
+      "selected_cop_total": {
+        "name": "Yesterday’s total COP by source"
+      },
+      "selected_cop_heating": {
+        "name": "Yesterday’s heating COP by source"
+      },
+      "selected_cop_dhw": {
+        "name": "Yesterday’s DHW COP by source"
       }
     }
   }

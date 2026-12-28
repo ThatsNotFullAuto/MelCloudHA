@@ -265,6 +265,7 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
                 "energy_recover",
                 "rule_settings",
                 "rule_export",
+                "local_target",
                 "support",
                 "dashboard",
                 "settings",
@@ -417,6 +418,84 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_rule_summary(self, user_input=None):
         return self.async_abort(reason="rule_summary_closed")
+
+    async def async_step_local_target(self, user_input=None):
+        from .local import SERVICES, TITLES
+
+        try:
+            runtime = self._runtime()
+        except ControlError:
+            return self.async_abort(reason="not_loaded")
+        units = {unit: snapshot.name for unit, snapshot in runtime.data.items()}
+        services = (
+            TITLES
+            if self._language() == "it"
+            else dict(zip(SERVICES, ("Total", "Heating", "DHW"), strict=True))
+        )
+        if user_input is not None:
+            unit, service = user_input.get("unit_id"), user_input.get("service")
+            if unit not in units or service not in SERVICES:
+                return self.async_abort(reason="not_loaded")
+            self._local_target = (unit, service)
+            return await self.async_step_local_inputs()
+        return self.async_show_form(
+            step_id="local_target",
+            data_schema=vol.Schema(
+                {vol.Required("unit_id"): vol.In(units), vol.Required("service"): vol.In(services)}
+            ),
+        )
+
+    async def async_step_local_inputs(self, user_input=None):
+        from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
+
+        from .local import DIRECTIONS, OPTION, check_mapping
+
+        unit, service = self._local_target
+        key = f"{unit}_{service}"
+        previous = dict(self.config_entry.options)
+        mappings = dict(previous.get(OPTION, {}))
+        config = mappings.get(key, {})
+        errors = {}
+        if user_input is not None:
+            if user_input.get("enabled") is False:
+                mappings.pop(key, None)
+            else:
+                pair = {k: user_input.get(k) for k in (*DIRECTIONS, "cloud_scope", "prefer_local")}
+                if user_input.get("enabled") is not True or not check_mapping(pair):
+                    errors["base"] = "local_inputs"
+                elif any(
+                    set(pair[k] for k in DIRECTIONS).intersection(other[k] for k in DIRECTIONS)
+                    for target, other in mappings.items()
+                    if target != key and check_mapping(other)
+                ):
+                    errors["base"] = "local_reuse"
+                else:
+                    mappings[key] = pair
+            if not errors:
+                if mappings:
+                    previous[OPTION] = mappings
+                else:
+                    previous.pop(OPTION, None)
+                return self.async_create_entry(title="", data=previous)
+        scopes = (
+            {"unknown": "Ignoto", "included": "Inclusi", "excluded": "Esclusi"}
+            if self._language() == "it"
+            else {"unknown": "Unknown", "included": "Included", "excluded": "Excluded"}
+        )
+        schema = {vol.Required("enabled", default=bool(config)): bool}
+        for direction in DIRECTIONS:
+            option = vol.Optional(
+                direction,
+                description={"suggested_value": config[direction]} if direction in config else {},
+            )
+            schema[option] = EntitySelector(EntitySelectorConfig(domain="sensor"))
+        schema[vol.Required("cloud_scope", default=config.get("cloud_scope", "unknown"))] = vol.In(
+            scopes
+        )
+        schema[vol.Required("prefer_local", default=config.get("prefer_local", False))] = bool
+        return self.async_show_form(
+            step_id="local_inputs", errors=errors, data_schema=vol.Schema(schema)
+        )
 
     def _test_manager(self):
         runtime = getattr(self.config_entry, "runtime_data", None)

@@ -176,6 +176,8 @@ async def exercise(directory, stage, version, official=False):
             check(entry.data == DATA and entry.options == OPTIONS, "Account or options changed")
             check(runtime.gate.writer is None, "Unexpected writer")
             check(set(runtime.data) == set(UNITS), "Unit selection changed")
+            if hasattr(runtime, "meters"):
+                check(not runtime.meters.mappings, "Local source enabled without authorization")
             registry = er.async_get(hass)
             if stage == "base":
                 old_id = registry.async_get_entity_id(
