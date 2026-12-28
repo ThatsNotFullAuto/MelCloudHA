@@ -29,6 +29,7 @@ def descriptions():
             result.append(
                 SensorEntityDescription(
                     key=f"report_{name}_{offset}",
+                    translation_key="daily_energy",
                     name=f"{title} {label}",
                     icon="mdi:lightning-bolt" if name == "consumed" else "mdi:heat-pump",
                     native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR if energy else None,
@@ -40,6 +41,7 @@ def descriptions():
     result.append(
         SensorEntityDescription(
             key="energy_report_status",
+            translation_key="energy_report_status",
             name="Stato report energetico",
             icon="mdi:chart-box-outline",
         )
@@ -53,29 +55,40 @@ ENERGY_SENSORS = descriptions()
 class EnergySensor(DiagnosticEntity, SensorEntity):
     @property
     def _report(self):
+        """Return the usable sample, its update time and any reason for its absence."""
         cache = self.coordinator.energy
-        now = datetime.now(cache.zone)
-        updated = cache.updated.get(self.identifier)
-        if not updated or now - updated > timedelta(minutes=75):
-            return None
-        today = now.date()
-        if updated.astimezone(cache.zone).date() != today:
-            return None
-        return cache.get(self.identifier, today, int(self.entity_description.key[-1]))
+        now = datetime.now(UTC)
+        today = now.astimezone(cache.zone).date()
+        offset = int(self.entity_description.key[-1])
+        sample = cache.get(self.identifier, today, offset)
+        if sample is None:
+            status = cache.status.get(self.identifier)
+            reason = status if status in ("unsupported", "unavailable") else "missing_report"
+            return None, None, reason
+        updated = cache.timestamps.get(
+            (self.identifier, sample.day), cache.updated.get(self.identifier)
+        )
+        if (
+            updated is None
+            or updated.astimezone(cache.zone).date() != today
+            or now - updated > timedelta(minutes=75)
+        ):
+            return None, updated, "stale_report"
+        return sample, updated, None
 
     @property
     def native_value(self):
         key = self.entity_description.key
         if key == "energy_report_status":
             return self.coordinator.energy.status.get(self.identifier)
-        sample = self._report
+        sample, _, _ = self._report
         return getattr(sample, key.split("_")[1]) if sample else None
 
     @property
     def last_reset(self):
         if self.entity_description.state_class != SensorStateClass.TOTAL:
             return None
-        sample = self._report
+        sample, _, _ = self._report
         if sample:
             zone = self.coordinator.energy.zone
             return datetime.combine(sample.day, time.min, tzinfo=zone).astimezone(UTC)
@@ -86,15 +99,37 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
         if self.snapshot is None:
             return None
         flags = self.snapshot.capabilities
-        updated = self.coordinator.energy.updated.get(self.identifier)
         attrs = {
             "source": "melcloud_home",
             "consumption_type": source_kind(flags, "Consumption"),
             "production_type": source_kind(flags, "Production"),
-            "last_report": updated.isoformat() if updated else None,
         }
-        if self.entity_description.key != "energy_report_status" and (sample := self._report):
-            attrs["report_date"] = sample.day.isoformat()
+        if self.entity_description.key == "energy_report_status":
+            updated = self.coordinator.energy.updated.get(self.identifier)
+            attrs["last_report"] = updated.isoformat() if updated else None
+            return attrs
+
+        sample, updated, reason = self._report
+        today = self.entity_description.key.endswith("_0")
+        attrs["period"] = "partial" if today else "revisable"
+        attrs["last_report"] = updated.isoformat() if updated else None
+        if sample is None:
+            attrs.update(quality="unavailable", reason=reason)
+            return attrs
+
+        quality, reason = sample.quality, sample.reason
+        if today and quality == "complete":
+            quality, reason = "partial", "day_in_progress"
+        attrs.update(
+            report_date=sample.day.isoformat(),
+            method=sample.method,
+            quality=quality,
+            reason=reason,
+            expected_hours=sample.expected_hours,
+            consumed_hours=sample.consumed_hours,
+            produced_hours=sample.produced_hours,
+            paired_hours=sample.paired_hours,
+        )
         return attrs
 
 

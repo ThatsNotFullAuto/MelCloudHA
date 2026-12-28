@@ -186,6 +186,104 @@
   },
   "entity": {
     "sensor": {
+      "daily_energy": {
+        "state_attributes": {
+          "source": {
+            "name": "Fonte",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "consumption_type": {
+            "name": "Dati di consumo",
+            "state": {
+              "measured": "Misurati",
+              "estimated": "Stimati",
+              "unspecified": "Non specificati"
+            }
+          },
+          "production_type": {
+            "name": "Dati di produzione",
+            "state": {
+              "measured": "Misurati",
+              "estimated": "Stimati",
+              "unspecified": "Non specificati"
+            }
+          },
+          "last_report": {
+            "name": "Ultimo aggiornamento"
+          },
+          "report_date": {
+            "name": "Data del report"
+          },
+          "period": {
+            "name": "Periodo del report",
+            "state": {
+              "partial": "Giornata in corso",
+              "revisable": "Dato aggiornabile"
+            }
+          },
+          "method": {
+            "name": "Metodo di calcolo",
+            "state": {
+              "totals": "Totali giornalieri",
+              "hourly": "Letture orarie coincidenti",
+              "unpaired": "Letture separate"
+            }
+          },
+          "quality": {
+            "name": "Qualità del COP",
+            "state": {
+              "complete": "Completa",
+              "partial": "Parziale",
+              "anomalous": "Anomalie rilevate",
+              "unavailable": "Non disponibile"
+            }
+          },
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "day_in_progress": "Giornata in corso",
+              "partial_hours": "Copertura oraria incompleta",
+              "missing_consumption": "Consumo assente",
+              "missing_production": "Produzione assente",
+              "zero_consumption": "Consumo nullo",
+              "mixed_sources": "Metodi di calcolo diversi",
+              "invalid_report": "Dati del report non validi",
+              "ambiguous_hours": "Ore ambigue o duplicate",
+              "inconsistent_totals": "Totali discordanti dalle somme orarie",
+              "unaligned_hours": "Ore di consumo e produzione non coincidenti",
+              "missing_report": "Report giornaliero assente",
+              "stale_report": "Report scaduto",
+              "unsupported": "Report non supportati",
+              "unavailable": "Report non disponibile"
+            }
+          },
+          "expected_hours": {
+            "name": "Ore della giornata locale"
+          },
+          "consumed_hours": {
+            "name": "Ore con dati di consumo"
+          },
+          "produced_hours": {
+            "name": "Ore con dati di produzione"
+          },
+          "paired_hours": {
+            "name": "Ore con entrambi i dati"
+          }
+        }
+      },
+      "energy_report_status": {
+        "state": {
+          "measured": "Misurati",
+          "estimated": "Stimati",
+          "unspecified": "Non specificati",
+          "unsupported": "Non supportato",
+          "unavailable": "Non disponibile",
+          "no_data": "Nessun dato",
+          "yesterday_only": "Solo ieri"
+        }
+      },
       "operation_mode": {
         "state": {
           "Unknown": "Non noto",

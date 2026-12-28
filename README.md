@@ -5,7 +5,13 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**Versione 0.5.1 — mandata, ritorno e report energetici Ecodan tramite MELCloud Home.**
+**Versione 0.5.2 — COP giornaliero e copertura delle letture Ecodan.**
+
+Il COP mantiene il rapporto originale fino alla visualizzazione. Usa entrambi i totali
+giornalieri o le somme sulle stesse ore. Se manca una coppia valida conserva i singoli
+kWh e spiega il motivo negli attributi. Uno scarto superiore a 0,051 kWh tra totale
+e ore è segnalato. La tolleranza preesistente ammette l’arrotondamento del report.
+Controlla le automazioni con confronti numerici esatti e gestisci lo stato sconosciuto.
 
 Le [temperature del circuito](docs/RELEASE_051.md) hanno orari indipendenti. Il COP giornaliero è il rapporto tra energia termica ed elettrica del report e può basarsi su stime.
 Un report utente è stato analizzato offline per una singola unità. Restano
@@ -50,7 +56,8 @@ I candidati in rete non sono identificazioni certe della MAC-597IF-E.
 - **Home Assistant Core ≥2026.10.4**, Python **≥3.14.2** nell'ambiente HA.
 - **HACS** per l'installazione descritta; Internet e account **MELCloud Home**
   con unità aria-acqua già visibile nell'app. MELCloud classico non è intercambiabile.
-- Dipendenza `aiomelcloudhome==0.3.1`, installata da HA. Nessun hardware aggiuntivo
+- HA installa il client `aiomelcloudhome` della propria integrazione MELCloud Home
+  anche se l’integrazione ufficiale non è configurata. Nessun hardware aggiuntivo
   o plugin frontend richiesto; per il Collaudo i controlli manuali devono essere spenti.
 - Verificato su HA 2026.10.4, Python 3.14.3 e Chromium, anche viewport smartphone.
   FTC4–FTC7 hanno un modello testato sinteticamente, non compatibilità cloud/hardware

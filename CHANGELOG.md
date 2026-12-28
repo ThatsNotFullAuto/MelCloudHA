@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2] - 2026-12-28
+
+Il COP usa due totali giornalieri o le stesse ore e conserva la precisione fino alla visualizzazione. Gli attributi distinguono fonte, metodo, copertura e motivo di sospensione. Restano disponibili i singoli kWh.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista di riferimento del Collaudo](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v0.5.2/docs/images/diagnostics-collaudo-running.png)
+
 ## [0.5.1] - 2026-12-28
 
 **Temperature del circuito Ecodan da MELCloud Home.**

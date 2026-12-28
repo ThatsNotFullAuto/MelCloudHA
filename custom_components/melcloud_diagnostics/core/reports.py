@@ -14,6 +14,7 @@ class EnergyReports:
         self.values = {}
         self.status = {}
         self.updated = {}
+        self.timestamps = {}
 
     def get(self, identifier, today, offset=0):
         return self.values.get((identifier, today - timedelta(days=offset)))
@@ -21,6 +22,11 @@ class EnergyReports:
     async def refresh(self, snapshots, now, paused):
         today = now.astimezone(self.zone).date()
         yesterday = today - timedelta(days=1)
+        self.updated = {k: v for k, v in self.updated.items() if k in snapshots}
+        self.status = {k: v for k, v in self.status.items() if k in snapshots}
+        self.timestamps = {
+            k: v for k, v in self.timestamps.items() if k[0] in snapshots and k[1] in (today, yesterday)
+        }
         self.values = {
             k: v
             for k, v in self.values.items()
@@ -49,6 +55,10 @@ class EnergyReports:
                     return
                 try:
                     value = await self.reader.energy_day(identifier, day, self.zone)
+                    if paused():
+                        return
+                    if value.day != day:
+                        raise DataError("Unexpected report date")
                 except asyncio.CancelledError:
                     raise
                 except DataError:
@@ -62,6 +72,7 @@ class EnergyReports:
                         self.values.pop((identifier, yesterday), None)
                     break
                 self.values[identifier, day] = value
+                self.timestamps[identifier, day] = now
                 self.updated[identifier] = now
                 if day == today:
                     self.status[identifier] = source_kind(flags, "Consumption")

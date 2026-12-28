@@ -186,6 +186,104 @@
   },
   "entity": {
     "sensor": {
+      "daily_energy": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "melcloud_home": "MELCloud Home"
+            }
+          },
+          "consumption_type": {
+            "name": "Consumption data",
+            "state": {
+              "measured": "Measured",
+              "estimated": "Estimated",
+              "unspecified": "Unspecified"
+            }
+          },
+          "production_type": {
+            "name": "Production data",
+            "state": {
+              "measured": "Measured",
+              "estimated": "Estimated",
+              "unspecified": "Unspecified"
+            }
+          },
+          "last_report": {
+            "name": "Last update"
+          },
+          "report_date": {
+            "name": "Report date"
+          },
+          "period": {
+            "name": "Reporting period",
+            "state": {
+              "partial": "Day in progress",
+              "revisable": "Subject to revision"
+            }
+          },
+          "method": {
+            "name": "Calculation method",
+            "state": {
+              "totals": "Daily totals",
+              "hourly": "Matching hourly readings",
+              "unpaired": "Separate readings"
+            }
+          },
+          "quality": {
+            "name": "COP quality",
+            "state": {
+              "complete": "Complete",
+              "partial": "Partial",
+              "anomalous": "Anomalies detected",
+              "unavailable": "Unavailable"
+            }
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "day_in_progress": "Day in progress",
+              "partial_hours": "Incomplete hourly coverage",
+              "missing_consumption": "Missing consumption",
+              "missing_production": "Missing production",
+              "zero_consumption": "Zero consumption",
+              "mixed_sources": "Different calculation methods",
+              "invalid_report": "Invalid report data",
+              "ambiguous_hours": "Ambiguous or duplicate hours",
+              "inconsistent_totals": "Totals differ from hourly sums",
+              "unaligned_hours": "Consumption and production hours differ",
+              "missing_report": "Missing daily report",
+              "stale_report": "Outdated report",
+              "unsupported": "Reports unsupported",
+              "unavailable": "Report unavailable"
+            }
+          },
+          "expected_hours": {
+            "name": "Hours in the local day"
+          },
+          "consumed_hours": {
+            "name": "Hours with consumption readings"
+          },
+          "produced_hours": {
+            "name": "Hours with production readings"
+          },
+          "paired_hours": {
+            "name": "Hours with both readings"
+          }
+        }
+      },
+      "energy_report_status": {
+        "state": {
+          "measured": "Measured",
+          "estimated": "Estimated",
+          "unspecified": "Unspecified",
+          "unsupported": "Unsupported",
+          "unavailable": "Unavailable",
+          "no_data": "No data",
+          "yesterday_only": "Yesterday only"
+        }
+      },
       "operation_mode": {
         "state": {
           "Unknown": "Unknown",
