@@ -25,6 +25,7 @@ from custom_components.melcloud_diagnostics.core.energy import (
     DayEnergy,
     EnergyHour,
     day_window,
+    parse_day,
 )
 from custom_components.melcloud_diagnostics.core.models import DataError, Snapshot
 
@@ -85,6 +86,25 @@ async def test_corrected_totals_replace_disjoint_allocation(history, snapshot):
         assert (row.heating.cop, row.dhw.cop) == ((None, 3) if slot else (3, None))
     assert await history.async_record(snapshot, DayEnergy(DAY, 10, 30), NOW + 2 * HOUR)
     assert history.days(UNIT)[0].dhw.cop == 3
+
+
+async def test_conflict_revokes_old_outside_average_until_corrected(history, snapshot):
+    for step, (values, average) in enumerate([([4], 4), ([4, 16], None), ([], None), ([6], 6)]):
+        data = [{"x": f"{DAY}T08:00", "y": value} for value in values]
+        report = parse_day(
+            {
+                "totalConsumedEnergyForPeriod": 10,
+                "totalProducedEnergyForPeriod": 32,
+                "datasets": [{"id": "outside_temperature", "data": data}],
+            },
+            DAY,
+            ROME,
+        )
+        assert await history.async_record(snapshot, report, NOW + step * HOUR)
+        history = reboot(history)
+        assert await history.async_load()
+        (row,) = history.days(UNIT)
+        assert row.outside == average and row.cop == 3.2
 
 
 async def test_open_day_keeps_valid_pair_and_revokes_flow(history, snapshot):

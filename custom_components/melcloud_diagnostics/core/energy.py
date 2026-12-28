@@ -282,8 +282,7 @@ def _validate_period(report, identifier):
 
 
 def _wrong_day(datasets, start, end, zone):
-    """Without echoed dates, a chart belonging entirely to another day is unsafe."""
-    outside = False
+    """Without echoed dates, check each chart independently against the requested day."""
     for series in datasets:
         if not isinstance(series, dict) or series.get("id", series.get("Id")) not in (
             "interval_energy_consumed",
@@ -293,17 +292,27 @@ def _wrong_day(datasets, start, end, zone):
         points = series.get("data", series.get("Data"))
         if not isinstance(points, list):
             continue
+        outside = False
+        local = False
         for point in points:
             if not isinstance(point, dict):
                 continue
             try:
                 stamp = _instant(point.get("x", point.get("X")), zone)
+                if not start <= stamp < end:
+                    outside = True
+                    continue
+                if (stamp - start) % HOUR or stamp + HOUR > end:
+                    continue
+                # Midnight placeholders cannot establish a date. A true zero can.
+                if _amount(point.get("y", point.get("Y"))) is not None:
+                    local = True
+                    break
             except DataError:
                 continue
-            if start <= stamp < end:
-                return False
-            outside = True
-    return outside
+        if outside and not local:
+            return True
+    return False
 
 
 def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) -> DayEnergy:

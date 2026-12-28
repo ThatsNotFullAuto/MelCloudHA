@@ -163,6 +163,11 @@ def _record(snapshot, report, now, zone, activities, flow, previous, gaps=(), in
                 samples[slot] = (stamp, value)
     water = tuple(sorted(samples.values()))
     outside = [v for t, v in report.outside if start.timestamp() <= t < stop.timestamp()]
+    # Preserve missing observations across updates, but never resurrect a
+    # temperature invalidated by a later correction at the same timestamp.
+    average_outside = _mean(outside)
+    if not outside and previous and report.inventory.get("outside_temperature") != "invalid":
+        average_outside = previous.outside
     return ArchivedDay(
         day=report.day,
         consumed=report.consumed,
@@ -174,7 +179,7 @@ def _record(snapshot, report, now, zone, activities, flow, previous, gaps=(), in
         source=snapshot.source,
         consumption_type=electric,
         production_type=thermal,
-        outside=_mean(outside) if outside else previous.outside if previous else None,
+        outside=average_outside,
         flow=(
             previous.flow
             if previous and not previous.flow_samples and not water

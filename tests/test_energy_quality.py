@@ -43,6 +43,31 @@ def test_three_argument_constructor_and_zero_production():
     assert d.cop is None and d.reason == "zero_consumption"
 
 
+@pytest.mark.parametrize("reverse", [True, False])
+@pytest.mark.parametrize("marker", [None, "invalid", -1, True])
+def test_each_series_needs_local_evidence_when_points_belong_to_another_day(reverse, marker):
+    wrong = [("2026-01-20T23:00", 10), ("2026-01-21T00:00", marker)]
+    local = [("2026-01-21T09:00", 32)]
+    consumed, produced = (local, wrong) if reverse else (wrong, local)
+    data = report(consumed, produced, electric=10, thermal=32)
+    with pytest.raises(DataError, match="Unexpected daily chart"):
+        parse_day(data, DAY, ROME)
+
+
+def test_null_midnight_cannot_authorize_totals_for_yesterdays_charts():
+    points = [("2026-01-20T23:00", 10), ("2026-01-21T00:00", None)]
+    data = report(points, points, electric=10, thermal=32)
+    with pytest.raises(DataError, match="Unexpected daily chart"):
+        parse_day(data, DAY, ROME)
+
+
+def test_boundaries_and_true_zero_in_charts_without_dates():
+    points = [("2026-01-20T23:00", 5), ("2026-01-21T00:00", 0), ("2026-01-22T00:00", 3)]
+    day = parse_day(report(points, points, electric=0, thermal=0), DAY, ROME)
+    assert day.paired_hours == 1 and day.consumed == day.produced == 0
+    assert day.reason == "zero_consumption"
+
+
 @pytest.mark.parametrize(
     ("electric", "thermal", "reason"),
     [(None, 3, "missing_consumption"), (2, None, "missing_production")],
