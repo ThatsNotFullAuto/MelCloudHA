@@ -205,15 +205,15 @@ già ricevuti. Indica l’ora di acquisizione dell’ultimo report acqua e dei
 report energia per le due date più recenti disponibili. Il download non
 richiede altri grafici.
 
-| Indicazione | Interpretazione |
-| --- | --- |
-| `sections` | Conteggio per sezione delle voci esaminate e di quelle che il Collaudo oscurerebbe. Gli alias storici non sono recuperabili. |
-| `numeric_candidate` | Il nome suggerisce litri al minuto e il numero è tra 0 e 100. È un candidato da verificare. |
-| `numeric_unit_unknown` | Un nome come `FlowRate` manca di unità esplicita. Il valore viene omesso. |
-| `boolean_candidate` | Un possibile stato acceso o spento. Non quantifica i kWh assorbiti. |
-| `metadata_only` | Il nome indica una caratteristica, un indizio o una serie. Non prova che una resistenza sia accesa. |
-| `null`, `unverified` | Il valore manca o non è interpretabile. Non equivale a zero o spento. |
-| `truncated` | Se vero, l’inventario è parziale. Vengono mostrati al massimo 32 candidati per fonte. |
+Nel JSON le indicazioni seguenti descrivono i campi del report.
+
+- `sections` conta per sezione le voci esaminate e quelle che il Collaudo oscurerebbe. Gli alias storici non sono recuperabili.
+- `numeric_candidate` indica un numero tra 0 e 100 con un nome che suggerisce litri al minuto. L’unità va verificata.
+- `numeric_unit_unknown` indica che un nome come `FlowRate` manca di unità esplicita. Il valore viene omesso.
+- `boolean_candidate` segnala un possibile stato acceso o spento. Non quantifica i kWh assorbiti.
+- `metadata_only` indica una caratteristica, un indizio o una serie. Non prova che una resistenza sia accesa.
+- `null` o `unverified` segnalano un valore mancante o non interpretabile. Nessuno dei due equivale a zero o spento.
+- `truncated` è vero quando l’inventario è parziale. Vengono mostrati al massimo 32 candidati per fonte.
 
 Il riconoscimento usa un vocabolario limitato. Una lista vuota non esclude
 altri nomi o fonti. I nomi delle chiavi riconosciute sono normalizzati.
