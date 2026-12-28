@@ -161,14 +161,21 @@ def start_reports(hass, entry, coordinator, reports, minutes, task_name):
 
     async def run(now):
         snapshots = dict(coordinator.data)
-        await reports.refresh(snapshots, now, paused)
-        if isinstance(reports, EnergyReports) and not paused():
-            history = coordinator.energy_history
-            for (identifier, day), sample in tuple(reports.values.items()):
-                if paused():
-                    return
-                if reports.timestamps.get((identifier, day)) == now and identifier in snapshots:
-                    await history.record(snapshots[identifier], sample, now)
+        energy = isinstance(reports, EnergyReports)
+        if energy:
+            reports.updating_history = True
+        try:
+            await reports.refresh(snapshots, now, paused)
+            if energy and not paused():
+                history = coordinator.energy_history
+                for (identifier, day), sample in tuple(reports.values.items()):
+                    if paused():
+                        return
+                    if reports.timestamps.get((identifier, day)) == now and identifier in snapshots:
+                        await history.record(snapshots[identifier], sample, now)
+        finally:
+            if energy:
+                reports.updating_history = False
         if not stopped:
             # Evaluate the statistical rules only after applying day corrections.
             coordinator.async_update_listeners()

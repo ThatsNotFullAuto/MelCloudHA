@@ -72,6 +72,22 @@ def test_explanation_and_deduplication_across_pause(setup):
         ui.async_dismiss.assert_called_once()
 
 
+def test_concurrent_listener_during_history_revision_cannot_open_an_event(setup):
+    _, runtime = setup
+    service = runtime.insights = Insights(runtime, {"rule_notifications": True})
+    runtime.energy.updating_history = True
+    with patch("custom_components.melcloud_diagnostics.insights.persistent_notification") as ui:
+        service.update(NOW)
+        runtime.energy_history.archive.days.return_value = history([4] * 5)
+        runtime.energy.updating_history = False
+        service.update(NOW)
+        assert service.results[UNIT]["cop_heating"].state == "clear"
+        assert not ui.mock_calls
+        runtime.energy_history.archive.days.return_value = history()
+        service.update(NOW + timedelta(seconds=1))
+        ui.async_create.assert_called_once()
+
+
 def test_gap_sensor_remains_available_during_cloud_failure(setup):
     _, runtime = setup
     sensor = RuleSensor(runtime, UNIT, RULE_SENSORS[-1])

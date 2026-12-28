@@ -80,6 +80,10 @@ class Insights:
                 self.tracker.clear(unit)
             else:
                 self.tracker.observe(snapshot)
+            # Water and heartbeat listeners can run during any archive write.
+            # Keep the last published evaluation until the batch is consistent.
+            if energy.updating_history and not self.paused and not failed:
+                continue
             ignored = any(key[0] == unit for key in history.ignored)
             results = evaluate(
                 unit,

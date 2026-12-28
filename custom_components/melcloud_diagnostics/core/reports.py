@@ -21,6 +21,7 @@ class EnergyReports:
         self._previous = {}
         self._balances = {}
         self.water = None
+        self.updating_history = False
 
     def observe(self, snapshots, now):
         """Only bridge consecutive successful polls. An empty poll breaks every chain."""
