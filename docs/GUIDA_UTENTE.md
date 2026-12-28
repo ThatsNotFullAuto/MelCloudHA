@@ -4,8 +4,10 @@
 
 Servono Home Assistant Core **2026.10.4 o successivo**, HACS e un account
 **MELCloud Home** con la pompa già visibile nell’app Mitsubishi.
-La 1.0.0-rc.2 è una prerelease. Per riceverla in HACS o provare lo ZIP su
-una copia isolata segui la [procedura con backup e ripristino](AGGIORNAMENTI.md).
+La 1.0.0-rc.3 è una candidata locale non pubblicata e non è disponibile in
+HACS o GitHub Releases. La RC2 resta l’ultima prerelease pubblicata. Per
+provare uno ZIP su una copia isolata segui la
+[procedura con backup e ripristino](AGGIORNAMENTI.md).
 Le prove locali coprono i Core 2026.10.4 e 2026.12.3.
 [Requisiti completi, browser, account e matrice FTC](REQUISITI_E_COMPATIBILITA.md).
 
@@ -145,6 +147,29 @@ del JSON. Il download del Collaudo resta separato.
 
 Consulta le [entità e i relativi attributi](ENTITA.md) e il
 [contratto delle fonti locali](FONTI_LOCALI.md).
+
+### Diagnostica nativa del dispositivo
+
+Apri **Impostazioni → Dispositivi e servizi → Dispositivi**, seleziona il
+dispositivo Ecodan interessato e scegli **⋮ → Scarica diagnostica**. Home
+Assistant prepara il rapporto nativo del singolo dispositivo. È separato dal
+rapporto dell’integrazione scaricato dal menu dell’account MELCloud Diagnostics
+e dal rapporto del Collaudo.
+
+Il contesto usa dati già acquisiti. Quando i dati sono validi e non è attivo un
+Collaudo, la preparazione può fare una sola richiesta di lettura monitor ATW
+con la sessione esistente. Non avvia polling periodico né invia comandi. Può
+includere un inventario anonimo delle serie acqua ed energia già ricevute, senza
+richiedere nuovi report.
+
+Il monitor richiede un’unità connessa e dati acquisiti negli ultimi 180 secondi.
+Dopo un tentativo attende almeno 60 secondi prima di accettarne un altro.
+Se il monitor è indisponibile, i campi del contesto restano consultabili.
+La sola potenza nominale non dimostra l’intervento di una resistenza.
+La temperatura di mandata non permette di conoscere i litri al minuto.
+[Come leggere i campi candidati](ENTITA.md#diagnostica-nativa-di-un-dispositivo).
+I vecchi Collaudi non conservano la corrispondenza tra nomi oscurati e alias.
+Restano invariati, senza migrazioni o nuove entità.
 
 ### Preparare la plancia completa
 

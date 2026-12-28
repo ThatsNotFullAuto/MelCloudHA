@@ -1,6 +1,12 @@
 # Aggiornamenti senza riconfigurare l’impianto
 
-## Candidata 1.0.0-rc.2
+## Candidata locale 1.0.0-rc.3 (non pubblicata)
+
+La RC3 è una candidata locale non disponibile tramite HACS o GitHub Releases.
+La RC2 resta l’ultima prerelease pubblicata. La RC3 aggiunge la diagnostica
+nativa per singolo dispositivo descritta nella [guida utente](GUIDA_UTENTE.md).
+
+## Istruzioni della prerelease pubblicata 1.0.0-rc.2
 
 La RC1 è stata scartata per un errore al salvataggio del Collaudo. Usare
 esclusivamente la RC2 per ripetere le prove di questa versione.
@@ -56,6 +62,7 @@ entità assenti nella versione precedente.
 | 0.8.0 | Regole e riepilogo su consenso | Notifiche inizialmente disattivate, nessun allarme tecnico dedotto |
 | 0.9.0 | Fonti locali sperimentali | Associazioni esplicite, nessun riuso di sensori tra unità o account |
 | 1.0.0-rc.2 | Quattro viste native, rapporto ordinario filtrato e riconoscimento del formato RC | Plance esistenti invariate, salvataggio e visibilità del Collaudo per unità |
+| 1.0.0-rc.3 | Diagnostica nativa separata per singolo dispositivo, inventario anonimo delle serie già ricevute | Lettura monitor ATW solo su richiesta, campi candidati da verificare, vecchi Collaudi invariati |
 
 La stabile è rinviata. Vedi [compatibilità e limiti delle prove](REQUISITI_E_COMPATIBILITA.md).
 

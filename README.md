@@ -5,8 +5,8 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**1.0.0-rc.2 · prerelease per prove isolate.** La versione stabile
-è rinviata. Le prove usano dati sintetici con Home Assistant Core 2026.10.4 e
+**1.0.0-rc.3 · candidata locale non pubblicata.** Non è disponibile tramite
+HACS o GitHub Releases. La versione stabile è rinviata. Le prove usano dati sintetici con Home Assistant Core 2026.10.4 e
 2026.12.3 e Frontend 20261125.7. Restano da verificare la combinazione con
 Home Assistant OS 18.4 e Supervisor 2026.12.4, l’app e l’impianto.
 
@@ -121,6 +121,23 @@ Un codice P1 da solo non ne dimostra la causa.
 Le modifiche manuali già previste restano facoltative e richiedono permesso
 separato, riepilogo, due conferme e ricontrollo. Nessun reset, modifica
 automatica o reinvio dopo un timeout. La mandata resta esclusa dalle scritture.
+
+### Diagnostica nativa per dispositivo
+
+Apri **Impostazioni → Dispositivi e servizi → Dispositivi**, scegli il singolo
+dispositivo Ecodan e usa **⋮ → Scarica diagnostica**. Questo rapporto nativo
+è distinto da **Scarica diagnostica** nel menu dell’integrazione, che riguarda
+la voce MELCloud Diagnostics, e dal rapporto dedicato al Collaudo.
+Il rapporto include il contesto corrente del dispositivo. Se l’unità risulta
+connessa, il contesto è recente e il Collaudo è inattivo, il download può
+chiedere una lettura monitor ATW usando la sessione già aperta. Non aggiunge
+polling periodico né invia comandi.
+
+Il report può indicare le serie trovate nei report acqua ed energia già
+ricevuti. Non recupera nuovi report. La potenza nominale di una resistenza
+non dice se sia accesa. La temperatura di mandata non indica la portata.
+Il report segnala possibili campi utili [con il loro grado di attendibilità](docs/ENTITA.md#diagnostica-nativa-di-un-dispositivo).
+I vecchi Collaudi restano invariati. Non vengono create nuove entità.
 
 ## Riferimenti
 

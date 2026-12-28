@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0-rc.3] - 2026-12-28
+
+**Candidata locale non pubblicata.** La diagnostica nativa di Home Assistant
+può descrivere una singola unità Ecodan selezionata, separatamente dal report
+dell’integrazione e dal Collaudo. Include il contesto già acquisito, una
+lettura monitor ATW singola su richiesta tramite la sessione esistente e un
+inventario anonimo delle serie dei report acqua ed energia già ricevuti.
+La lettura monitor viene saltata durante un Collaudo attivo o se i dati non
+sono validi. Non introduce comandi o polling periodico aggiuntivo.
+
+Il report distingue la portata dalla temperatura di mandata e la potenza
+nominale di una resistenza dal suo possibile stato di accensione. I vecchi
+Collaudi restano anonimi, senza migrazioni o nuove entità.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista Efficienza con dati sintetici](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v1.0.0-rc.3/docs/images/rc-efficiency.png)
+
 ## [1.0.0-rc.2] - 2026-12-28
 
 **Prerelease per prove isolate.** Per ricevere l’aggiornamento abilita e accendi l’interruttore delle versioni beta di HACS per MELCloud Diagnostics. Conserva un backup verificato e riavvia Home Assistant dopo l’aggiornamento. Le plance e i permessi esistenti restano invariati.

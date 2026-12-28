@@ -1,5 +1,8 @@
 # Entità esposte
 
+La 1.0.0-rc.3 è una candidata locale non pubblicata. La diagnostica nativa
+per dispositivo descritta sotto non aggiunge entità.
+
 Le tabelle riportano le 97 chiavi stabili di MELCloud Diagnostics. Home Assistant assegna gli `entity_id`, che possono essere personalizzati. Per le entità di ogni pompa, incluso `test_for_unit`, il `unique_id` combina l’identificatore cloud dell’unità e la chiave, separati da un trattino basso. I sensori di sessione e il pulsante del Collaudo usano invece l’ID della voce di configurazione.
 
 L’ACS è l’acqua calda sanitaria. Il COP è il rapporto tra energia termica prodotta ed energia elettrica assorbita, senza unità. Con consumo nullo o una delle due energie mancanti il COP è sconosciuto. Le date dei report e dei periodi seguono il fuso orario di Home Assistant.
@@ -186,3 +189,32 @@ Il dispositivo «Collaudo diagnostico» raccoglie le letture ordinarie della ses
 | `test_reason` | Collaudo · Motivo di arresto | `deadline`, `user`, `reload_or_restart`, `shutdown`, `queue_full`, `capacity`, `storage_error`, `processing_error`, `rate_limited`, `reauth_required`, `repeated_errors`, `control_permissions_changed` | Sconosciuto fino alla registrazione del motivo di arresto. |
 | `test_checks_passed`, `test_checks_failed`, `test_checks_unknown` | Collaudo · Controlli PASS/FAIL/non verificabili | conteggio | Sconosciuti durante la raccolta. Il terzo conteggio include `UNKNOWN`, `UNSUPPORTED` e `INCONCLUSIVE`. |
 | `test_stop` | Collaudo · Interrompi collaudo | pulsante | Interrompe la raccolta locale. Disponibile mentre la sessione è attiva e accetta dati. |
+
+## Diagnostica nativa di un dispositivo
+
+In **Impostazioni → Dispositivi e servizi → Dispositivi**, apri il singolo
+dispositivo Ecodan e scegli **⋮ → Scarica diagnostica**. Home Assistant crea
+un report legato a quel dispositivo, indipendente dal report dell’integrazione
+e dal report del Collaudo. Non crea sensori o entità persistenti.
+
+Il report usa il contesto già acquisito. Se i dati sono validi e non è attivo
+un Collaudo, può effettuare una singola lettura monitor ATW su richiesta con la
+sessione esistente. Non causa polling periodico aggiuntivo e non invia comandi.
+L’inventario delle serie è anonimo e riguarda solo i report acqua ed energia
+già ricevuti. Indica l’ora di acquisizione dell’ultimo report acqua e dei
+report energia per le due date più recenti disponibili. Il download non
+richiede altri grafici.
+
+| Indicazione | Interpretazione |
+| --- | --- |
+| `sections` | Conteggio per sezione delle voci esaminate e di quelle che il Collaudo oscurerebbe. Gli alias storici non sono recuperabili. |
+| `numeric_candidate` | Il nome suggerisce litri al minuto e il numero è tra 0 e 100. È un candidato da verificare. |
+| `numeric_unit_unknown` | Un nome come `FlowRate` manca di unità esplicita. Il valore viene omesso. |
+| `boolean_candidate` | Un possibile stato acceso o spento. Non quantifica i kWh assorbiti. |
+| `metadata_only` | Il nome indica una caratteristica, un indizio o una serie. Non prova che una resistenza sia accesa. |
+| `null`, `unverified` | Il valore manca o non è interpretabile. Non equivale a zero o spento. |
+| `truncated` | Se vero, l’inventario è parziale. Vengono mostrati al massimo 32 candidati per fonte. |
+
+Il riconoscimento usa un vocabolario limitato. Una lista vuota non esclude
+altri nomi o fonti. I nomi delle chiavi riconosciute sono normalizzati.
+Nei sottooggetti e nelle serie vengono esaminati solo i nomi, senza valori.
