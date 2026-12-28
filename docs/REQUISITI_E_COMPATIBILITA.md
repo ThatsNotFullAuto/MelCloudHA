@@ -1,4 +1,4 @@
-# Requisiti e compatibilità · 1.0.0-rc.2
+# Requisiti e compatibilità · 1.0.0-rc.4
 
 **Prerelease, stabile rinviata.** La combinazione prevista è Home
 Assistant OS 18.4, Supervisor 2026.12.4, Core 2026.12.3 e Frontend 20261125.7.

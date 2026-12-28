@@ -1,15 +1,16 @@
 # Aggiornamenti senza riconfigurare l’impianto
 
-## Candidata locale 1.0.0-rc.3 (non pubblicata)
+## Prerelease 1.0.0-rc.4
 
-La RC3 è una candidata locale non disponibile tramite HACS o GitHub Releases.
-La RC2 resta l’ultima prerelease pubblicata. La RC3 aggiunge la diagnostica
-nativa per singolo dispositivo descritta nella [guida utente](GUIDA_UTENTE.md).
+La RC4 conserva nell’archivio anche i giorni con ore di calore prive di consumo
+e mostra i limiti del COP. Comprende la diagnostica nativa per singolo
+dispositivo della RC3, rimasta locale, descritta nella [guida utente](GUIDA_UTENTE.md).
+La RC1 è stata scartata per un errore al salvataggio del Collaudo.
 
-## Istruzioni della prerelease pubblicata 1.0.0-rc.2
-
-La RC1 è stata scartata per un errore al salvataggio del Collaudo. Usare
-esclusivamente la RC2 per ripetere le prove di questa versione.
+Le versioni fino alla RC3 non leggono un archivio energia che contiene un
+giorno concluso con quelle ore. Lo storico energetico risulta in errore. Per
+tornare indietro ripristina insieme il componente e il backup di `.storage`
+dello stesso momento.
 
 ### Ricevere la prerelease tramite HACS
 
@@ -20,7 +21,7 @@ esclusivamente la RC2 per ripetere le prove di questa versione.
    di questo repository, poi accendilo. Al controllo successivo HACS
    includerà le versioni beta. Lasciandolo spento continuerai a ricevere
    solo le versioni stabili.
-4. Verifica che l’aggiornamento proposto sia **v1.0.0-rc.2**. Dopo
+4. Verifica che l’aggiornamento proposto sia **v1.0.0-rc.4**. Dopo
    l’installazione riavvia Home Assistant. Conserva la voce configurata.
    Controlla unità, permessi, plance, letture e storico.
 
@@ -63,6 +64,7 @@ entità assenti nella versione precedente.
 | 0.9.0 | Fonti locali sperimentali | Associazioni esplicite, nessun riuso di sensori tra unità o account |
 | 1.0.0-rc.2 | Quattro viste native, rapporto ordinario filtrato e riconoscimento del formato RC | Plance esistenti invariate, salvataggio e visibilità del Collaudo per unità |
 | 1.0.0-rc.3 | Diagnostica nativa separata per singolo dispositivo, inventario anonimo delle serie già ricevute | Lettura monitor ATW solo su richiesta, campi candidati da verificare, vecchi Collaudi invariati |
+| 1.0.0-rc.4 | Giorni a basso carico in archivio, limiti del COP per campioni in kW interi | COP mensile con più giorni, attributi `cop_min` e `cop_max`, ritorno solo con il backup coerente |
 
 La stabile è rinviata. Vedi [compatibilità e limiti delle prove](REQUISITI_E_COMPATIBILITA.md).
 

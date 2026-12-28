@@ -1,7 +1,7 @@
 # Entità esposte
 
-La 1.0.0-rc.3 è una candidata locale non pubblicata. La diagnostica nativa
-per dispositivo descritta sotto non aggiunge entità.
+La 1.0.0-rc.4 è una prerelease. La diagnostica nativa per dispositivo
+descritta sotto non aggiunge entità.
 
 Le tabelle riportano le 97 chiavi stabili di MELCloud Diagnostics. Home Assistant assegna gli `entity_id`, che possono essere personalizzati. Per le entità di ogni pompa, incluso `test_for_unit`, il `unique_id` combina l’identificatore cloud dell’unità e la chiave, separati da un trattino basso. I sensori di sessione e il pulsante del Collaudo usano invece l’ID della voce di configurazione.
 
@@ -49,7 +49,7 @@ I suffissi `_0` e `_1` indicano oggi e ieri. I report vengono richiesti ogni 30 
 
 Tutte queste entità espongono `source` (`melcloud_home`), `time_zone_source` (`unit` o `home_assistant`), `consumption_type` e `production_type` (`measured`, `estimated` o `unspecified`). `last_report` indica l’ultima acquisizione per il giorno richiesto, oppure per l’unità nel sensore di stato.
 
-I sensori giornalieri aggiungono `period` (`partial` per oggi, `revisable` per ieri), `quality` (`complete`, `partial`, `anomalous` o `unavailable`) e `reason`, per esempio `stale_report` o `missing_report`. Con un report valido compaiono anche `report_date`, `method` (`totals`, `hourly` o `unpaired`), `expected_hours`, `consumed_hours`, `produced_hours` e `paired_hours`. Per i totali di oggi Home Assistant espone anche `last_reset` quando il report è valido.
+I sensori giornalieri aggiungono `period` (`partial` per oggi, `revisable` per ieri), `quality` (`complete`, `partial`, `anomalous` o `unavailable`) e `reason`, per esempio `stale_report` o `missing_report`. Con un report valido compaiono anche `report_date`, `method` (`totals`, `hourly` o `unpaired`), `expected_hours`, `consumed_hours`, `produced_hours` e `paired_hours`. Con totali validi, le sole ore non coincidenti danno `quality` `partial` e `reason` `unaligned_hours`. I sensori COP aggiungono `cop_min` e `cop_max` solo quando le ore mostrano campioni in kW interi. Sono i limiti del solo troncamento, non dell’accuratezza della stima. Per i totali di oggi Home Assistant espone anche `last_reset` quando il report è valido.
 
 ## Temperature da report
 
@@ -110,6 +110,7 @@ Quando esiste un riepilogo, i sensori del periodo e del mese espongono anche que
 
 - `start`, `end`, `expected_days`, `available_days` (almeno un valore energetico), `complete_days`, `paired_days` (coppie valide per il COP), `coverage` in percentuale e `quality` (`complete`, `partial` o `unavailable`).
 - `consumed`, `produced` e i soli kWh usati per il COP in `paired_consumed` e `paired_produced`.
+- `cop_min` e `cop_max`, solo per i COP di periodo con campioni in kW interi e dettaglio orario di tutti i giorni abbinati. Il dettaglio dura 90 giorni.
 - `heating_consumed`, `heating_produced`, `heating_cop`, `heating_method`, `dhw_consumed`, `dhw_produced`, `dhw_cop`, `dhw_method`. Ciascun servizio usa le proprie coppie giornaliere.
 - `cost`, `currency`, `priced_days` e `cost_quality` (`complete`, `partial`, `unavailable` o `mixed_currency`). Un costo parziale copre solo i consumi con tariffa applicabile.
 

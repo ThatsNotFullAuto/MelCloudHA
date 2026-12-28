@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.0-rc.4] - 2026-12-28
+
+**Prerelease per prove.** Per riceverla abilita e accendi l’interruttore delle
+versioni beta di HACS per MELCloud Diagnostics. Conserva un backup verificato e
+riavvia Home Assistant dopo l’aggiornamento.
+
+L’archivio conserva anche i giorni in cui
+un’ora ha calore ma nessun consumo elettrico. Prima l’intera giornata veniva
+scartata, l’archivio risultava fermo e gli avvisi sul COP restavano sospesi.
+Questi giorni contano come parziali e non entrano nei confronti delle regole.
+
+Quando il report contiene campioni in kW interi, i COP giornalieri, per servizio
+e di periodo riportano i limiti dovuti al troncamento in `cop_min` e `cop_max`.
+La vista Efficienza li mostra accanto al valore. Nessuna nuova entità o richiesta.
+Le viste già aggiunte restano invariate. Per vedere i limiti occorre rigenerarle.
+
+Comprende le novità della RC3, rimasta locale: diagnostica nativa per singola
+unità Ecodan, con lettura monitor solo su richiesta e inventario anonimo dei report.
+
+Per tornare a una versione precedente serve il backup coerente dell’archivio.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista Efficienza con dati sintetici](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v1.0.0-rc.4/docs/images/rc-efficiency.png)
+
 ## [1.0.0-rc.3] - 2026-12-28
 
 **Candidata locale non pubblicata.** La diagnostica nativa di Home Assistant

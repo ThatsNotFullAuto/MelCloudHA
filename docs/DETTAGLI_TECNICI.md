@@ -1,6 +1,6 @@
 # MELCloud Diagnostics — Home Assistant
 
-Versione **1.0.0-rc.2**, per Mitsubishi Ecodan tramite **MELCloud Home**.
+Versione **1.0.0-rc.4**, per Mitsubishi Ecodan tramite **MELCloud Home**.
 È una prerelease. Consulta le [prove e i limiti](REQUISITI_E_COMPATIBILITA.md).
 Acquisizione diagnostica di sola lettura predefinita, con modifiche manuali
 opzionali vincolate a due conferme distinte. Non richiede Asgard.
@@ -20,6 +20,12 @@ l'account o l'impianto reale. Non è l'integrazione ufficiale Home Assistant.
   precedenti. Gli orari sono in UTC e i giorni seguono il fuso locale.
   La rettifica di uno stesso intervallo sostituisce i kWh di quella fonte.
   Il recupero manuale riguarda fino a sette giorni e si arresta su errore o pausa.
+- Le ore presenti in una sola serie non invalidano i totali giornalieri. Il
+  giorno concluso resta `partial`, contribuisce al COP di periodo ed è escluso
+  dai confronti delle regole. Il calore senza consumo resta nel residuo.
+- I campioni in kW interi si riconoscono da almeno quattro valori orari
+  multipli di 1/60 kWh, di cui almeno uno non multiplo di 0,05. Ogni ora attiva
+  può nascondere fino a 1 kWh per direzione. Da qui derivano `cop_min` e `cop_max`.
 - Il COP di periodo divide le somme di energia su giorni abbinati. I kWh
   disponibili separatamente restano leggibili. Le tariffe decorrono dalla
   mezzanotte locale e valgono nella valuta indicata. Un prezzo mancante

@@ -4,9 +4,8 @@
 
 Servono Home Assistant Core **2026.10.4 o successivo**, HACS e un account
 **MELCloud Home** con la pompa già visibile nell’app Mitsubishi.
-La 1.0.0-rc.3 è una candidata locale non pubblicata e non è disponibile in
-HACS o GitHub Releases. La RC2 resta l’ultima prerelease pubblicata. Per
-provare uno ZIP su una copia isolata segui la
+La 1.0.0-rc.4 è una prerelease, visibile in HACS solo con le versioni beta
+attive. Per provare uno ZIP su una copia isolata segui la
 [procedura con backup e ripristino](AGGIORNAMENTI.md).
 Le prove locali coprono i Core 2026.10.4 e 2026.12.3.
 [Requisiti completi, browser, account e matrice FTC](REQUISITI_E_COMPATIBILITA.md).
@@ -122,6 +121,15 @@ Le quattro viste usano schede native di sola lettura. I dati della sessione
 sono visibili quando il sensore `test_for_unit` corrisponde alla pompa. Se
 mancano i sensori per un’intera sezione, il generatore la omette. Ripeti la
 generazione se abiliti nuovi sensori o modifichi gli ID nel registro.
+
+### COP con un intervallo
+
+Alcune pompe inviano al cloud la potenza in kW interi, senza decimali. Sotto
+1 kW il consumo può quindi risultare zero anche con la macchina in funzione.
+Quando riconosce questi valori, il componente mostra accanto al COP i limiti
+dovuti al troncamento, per esempio **3,20 · tra 1,78 e 4,00**. I limiti non
+comprendono gli altri errori della stima Mitsubishi. Per un consumo affidabile
+serve un contatore elettrico dedicato alla pompa.
 
 ### Interpretare un COP basso
 
