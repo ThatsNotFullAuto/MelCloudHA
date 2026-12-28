@@ -448,7 +448,7 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
     async def async_step_local_inputs(self, user_input=None):
         from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
-        from .local import DIRECTIONS, OPTION, check_mapping
+        from .local import DIRECTIONS, OPTION, check_mapping, other_meter_ids
 
         unit, service = self._local_target
         key = f"{unit}_{service}"
@@ -463,7 +463,9 @@ class DiagnosticOptionsFlow(config_entries.OptionsFlow):
                 pair = {k: user_input.get(k) for k in (*DIRECTIONS, "cloud_scope", "prefer_local")}
                 if user_input.get("enabled") is not True or not check_mapping(pair):
                     errors["base"] = "local_inputs"
-                elif any(
+                elif other_meter_ids(self.hass, self.config_entry).intersection(
+                    pair[k] for k in DIRECTIONS
+                ) or any(
                     set(pair[k] for k in DIRECTIONS).intersection(other[k] for k in DIRECTIONS)
                     for target, other in mappings.items()
                     if target != key and check_mapping(other)

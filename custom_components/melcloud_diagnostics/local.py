@@ -1,12 +1,14 @@
 """Experimental read-only adapter for explicitly selected HA energy sensors."""
 
 from collections import Counter
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.core import callback, valid_entity_id
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 
+from .const import DOMAIN
 from .core.local_energy import DIRECTIONS, SERVICES, EnergyHistory, EnergyReading, select_energy
 from .core.models import number, timestamp
 from .core.telemetry import Availability, Observation, Source, Validation
@@ -18,7 +20,7 @@ TITLES = {"total": "totale", "heating": "riscaldamento", "dhw": "ACS"}
 
 
 def check_mapping(config):
-    if not isinstance(config, dict):
+    if not isinstance(config, Mapping):
         return False
     ids = tuple(config.get(k) for k in DIRECTIONS)
     return (
@@ -27,6 +29,23 @@ def check_mapping(config):
         and type(config.get("prefer_local")) is bool
         and config.get("cloud_scope") in tuple(SCOPES)
     )
+
+
+def other_meter_ids(hass, entry):
+    """Reserve inputs across accounts, including entries not yet loaded after a restore."""
+    registry = getattr(hass, "config_entries", None)
+    if entry is None or registry is None:
+        return set()
+    used = set()
+    for other in registry.async_entries(DOMAIN):
+        if other.entry_id == entry.entry_id:
+            continue
+        configured = other.options.get(OPTION)
+        if isinstance(configured, Mapping):
+            for pair in configured.values():
+                if check_mapping(pair):
+                    used.update(pair[direction] for direction in DIRECTIONS)
+    return used
 
 
 def reading(state, unit, service, direction):
@@ -82,16 +101,22 @@ class LocalMeters:
         self.runtime = runtime
         self.mappings = {}
         self.history = EnergyHistory()
+        self._cloud = {}
         configured = options.get(OPTION, {})
-        for unit in runtime.data:
+        entry = getattr(runtime, "config_entry", None)
+        data = entry.data if entry is not None else None
+        units = data.get("unit_ids") if isinstance(data, Mapping) else None
+        for unit in units if isinstance(units, (list, tuple)) else runtime.data:
             for service in SERVICES:
                 config = (
-                    configured.get(f"{unit}_{service}") if isinstance(configured, dict) else None
+                    configured.get(f"{unit}_{service}") if isinstance(configured, Mapping) else None
                 )
                 if check_mapping(config):
                     self.mappings[unit, service] = config
         # Refuse ambiguous associations even if options were restored manually.
         used = Counter(m[k] for m in self.mappings.values() for k in DIRECTIONS)
+        if used:
+            used.update(other_meter_ids(runtime.hass, entry))
         self.mappings = {
             key: m for key, m in self.mappings.items() if all(used[m[k]] == 1 for k in DIRECTIONS)
         }
@@ -101,11 +126,7 @@ class LocalMeters:
 
     def update(self, now, target=None):
         history = self.runtime.energy_history
-        if (
-            not self.mappings
-            or history.paused()
-            or (self.runtime.energy.updating_history and self.runtime.last_update_success)
-        ):
+        if not self.mappings or history.paused():
             return
         day = now.astimezone(history.zone).date() - timedelta(days=1)
         for (unit, service), config in self.mappings.items():
@@ -122,8 +143,16 @@ class LocalMeters:
                 and (unit, day) not in history.ignored
                 and not history.archive.error
             )
-            rows = history.archive.days(unit) if cloud_available else ()
-            cloud = next((row for row in reversed(rows) if row.day == day), None)
+            # Freeze only a confirmed cloud pair while the next batch settles.
+            # Independent local inputs can be corrected or revoked at any time.
+            cloud = self._cloud.get(unit)
+            if not cloud_available or (cloud is not None and cloud.day != day):
+                self._cloud.pop(unit, None)
+                cloud = None
+            if cloud_available and not reports.updating_history:
+                rows = history.archive.days(unit)
+                cloud = next((row for row in reversed(rows) if row.day == day), None)
+                self._cloud[unit] = cloud
             inputs = []
             for direction in DIRECTIONS:
                 state = self.runtime.hass.states.get(config[direction])

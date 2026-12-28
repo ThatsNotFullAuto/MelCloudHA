@@ -128,6 +128,25 @@ async def test_local_changes_survive_consecutive_cloud_errors(observing):
     assert runtime.update_method.await_count == 2
 
 
+async def test_local_revocation_during_cloud_batch_uses_only_confirmed_day(observing):
+    runtime, sensor, writes = observing
+    runtime.meters.mappings[UNIT, "total"] = {**CONFIG, "prefer_local": True}
+    runtime.async_update_listeners()
+    assert writes[-1] == 4
+    runtime.energy.updating_history = True
+    now = datetime.now(UTC)
+    runtime.energy_history.archive.days.return_value = (
+        ArchivedDay(now.date() - timedelta(days=1), 10, 28, now),
+    )
+    runtime.hass.states.async_set(CONFIG["produced"], "unavailable")
+    await runtime.hass.async_block_till_done()
+    assert writes[-1] == 3.2 and sensor.extra_state_attributes["reason"] == "fallback_cloud"
+    runtime.energy.updating_history = False
+    runtime.async_update_listeners()
+    assert writes[-1] == 2.8
+    runtime.update_method.assert_not_called()
+
+
 async def test_rollover_during_cloud_outage_is_local_and_unsubscribes(setup):
     runtime = setup
     runtime.last_update_success = False
@@ -225,6 +244,40 @@ async def test_local_preference_requires_both_directions(setup):
 def test_never_relabel_an_incompatible_sensor(invalid):
     state = State(CONFIG["consumed"], "6", {**attrs(datetime.now(UTC), "consumed"), **invalid})
     assert reading(state, UNIT, "total", "consumed") is None
+
+
+@pytest.mark.parametrize("direction", ["consumed", "produced"])
+async def test_inputs_already_assigned_on_another_entry_are_reserved(setup, direction):
+    entry = setup.config_entry
+    entry.entry_id = "first"
+    entry.data = {"unit_ids": [UNIT]}
+    entry.options = {}
+    entry.runtime_data = setup
+    other = MagicMock(entry_id="second")
+    other.options = {OPTION: {f"{OTHER}_total": {**CONFIG, direction: "sensor.other"}}}
+    registry = MagicMock()
+    registry.async_get_known_entry.return_value = entry
+    registry.async_entries.return_value = [entry, other]
+    with patch.object(setup.hass, "config_entries", registry):
+        assert not LocalMeters(setup, {OPTION: {KEY: CONFIG}}).mappings
+        flow = DiagnosticOptionsFlow()
+        flow.hass = setup.hass
+        flow.handler, flow.flow_id = "first", "flow"
+        await flow.async_step_local_target({"unit_id": UNIT, "service": "total"})
+        conflict = await flow.async_step_local_inputs({**CONFIG, "enabled": True})
+        assert conflict["errors"]["base"] == "local_reuse"
+        assert not entry.options
+
+
+async def test_configured_unit_can_appear_after_setup(setup):
+    setup.config_entry.data = {"unit_ids": [UNIT, OTHER]}
+    absent = setup.data.pop(UNIT)
+    meters = LocalMeters(setup, {OPTION: {KEY: CONFIG}})
+    meters.refresh()
+    assert not meters.history.records(UNIT, "total")
+    setup.data[UNIT] = absent
+    meters.refresh()
+    assert meters.history.records(UNIT, "total")[-1].local.electric.kwh == 6
 
 
 async def test_options_no_implicit_source_or_reuse_and_reversible(setup):
