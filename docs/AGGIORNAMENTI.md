@@ -1,7 +1,9 @@
 # Aggiornamenti senza riconfigurare l’impianto
 
-## Candidata 1.0.0-rc.1
+## Candidata 1.0.0-rc.2
 
+La RC1 è stata scartata per un errore al salvataggio del Collaudo. Usare
+esclusivamente la RC2 per ripetere le prove di questa versione.
 La candidata è disponibile solo come pacchetto locale di prova. HACS continua
 a proporre le versioni pubblicate. Le indicazioni sui tag più avanti descrivono
 il processo di distribuzione del progetto.
@@ -41,7 +43,7 @@ entità assenti nella versione precedente.
 | 0.7.0 | Archivio locale e tariffe facoltative | Primo dato disponibile, giorni completi e valute |
 | 0.8.0 | Regole e riepilogo su consenso | Notifiche inizialmente disattivate, nessun allarme tecnico dedotto |
 | 0.9.0 | Fonti locali sperimentali | Associazioni esplicite, nessun riuso di sensori tra unità o account |
-| 1.0.0-rc.1 | Quattro viste native aggiungibili | Plance esistenti invariate, visibilità del Collaudo per unità |
+| 1.0.0-rc.2 | Quattro viste native, rapporto ordinario filtrato e riconoscimento del formato RC | Plance esistenti invariate, salvataggio e visibilità del Collaudo per unità |
 
 La stabile è rinviata. Vedi [compatibilità e limiti delle prove](REQUISITI_E_COMPATIBILITA.md).
 

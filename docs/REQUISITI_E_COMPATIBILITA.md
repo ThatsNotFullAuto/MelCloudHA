@@ -1,4 +1,4 @@
-# Requisiti e compatibilità · 1.0.0-rc.1
+# Requisiti e compatibilità · 1.0.0-rc.2
 
 **Candidata locale, stabile rinviata.** La combinazione prevista è Home
 Assistant OS 18.4, Supervisor 2026.12.4, Core 2026.12.3 e Frontend 20261125.7.
@@ -59,8 +59,8 @@ già confermati, nei limiti del disco e del backup. Vedi [isolamento](COLLAUDO_G
 Il manifest usa `after_dependencies` per `melcloud_home`. Il componente
 ufficiale può essere configurato in parallelo. Le prove di convivenza usano
 i client previsti dal rispettivo Core, preinstallati. La versione 0.3.1 non
-espone `ATWOperationMode.LEGIONELLA_PREVENTION`, utilizzato dai sensori
-ufficiali del Core 2026.12.3. La risoluzione automatica delle dipendenze in
+espone `ATWOperationMode.LEGIONELLA_PREVENTION`, utilizzato dalla piattaforma
+`climate` ufficiale del Core 2026.12.3. La risoluzione automatica delle dipendenze in
 una nuova installazione HA OS resta da controllare.
 
 Il banco prova avvia istanze temporanee di Home Assistant con due unità

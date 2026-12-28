@@ -5,7 +5,7 @@
 Diagnostica per Mitsubishi Ecodan in Home Assistant, tramite **MELCloud Home**.
 Parte in **sola lettura**. Non richiede hardware aggiuntivo.
 
-**1.0.0-rc.1 · candidata locale per prove isolate.** La versione stabile
+**1.0.0-rc.2 · candidata locale per prove isolate.** La versione stabile
 è rinviata. Le prove usano dati sintetici con Home Assistant Core 2026.10.4 e
 2026.12.3 e Frontend 20261125.7. Restano da verificare la combinazione con
 Home Assistant OS 18.4 e Supervisor 2026.12.4, l’app e l’impianto.

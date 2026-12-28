@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc.2] - 2026-12-28
+
+Candidata locale sostitutiva. La RC1 è stata scartata. Corretto il salvataggio del Collaudo con versione RC. Il calcolo respinge serie riferite ad altri giorni e revoca le temperature discordanti. Il download diagnostico filtra i testi liberi senza alterare il registro. Migliorata la gestione di Retry-After. Le plance e i permessi esistenti restano invariati. Conservare il backup e riavviare Home Assistant dopo la sostituzione del componente.
+
+Nessun collaudo sul campo. Verifiche locali con dati sintetici. Nessun comando automatico.
+
+![Vista Efficienza con dati sintetici](https://raw.githubusercontent.com/ThatsNotFullAuto/MelCloudHA/v1.0.0-rc.2/docs/images/rc-efficiency.png)
+
 ## [1.0.0-rc.1] - 2026-12-28
 
 Quattro viste native per pompa, COP con copertura e residui, stato del Collaudo limitato alla sua unità. Aggiungi una vista da Configura. Le plance esistenti restano invariate. Conserva un backup verificato e lo ZIP precedente. Riavvio di Home Assistant richiesto.

@@ -1,6 +1,6 @@
 # MELCloud Diagnostics — Home Assistant
 
-Versione **1.0.0-rc.1**, per Mitsubishi Ecodan tramite **MELCloud Home**.
+Versione **1.0.0-rc.2**, per Mitsubishi Ecodan tramite **MELCloud Home**.
 È una candidata locale. Consulta le [prove e i limiti](REQUISITI_E_COMPATIBILITA.md).
 Acquisizione diagnostica di sola lettura predefinita, con modifiche manuali
 opzionali vincolate a due conferme distinte. Non richiede Asgard.
@@ -35,6 +35,11 @@ l'account o l'impianto reale. Non è l'integrazione ufficiale Home Assistant.
   aggiornate dal codice.
 - Configurazione dall'interfaccia HA e riautenticazione.
 - Lettura delle unità aria-acqua di proprietà dell'account ogni 60 secondi.
+- Con HTTP 429 le letture rispettano `Retry-After` in secondi o come data
+  HTTP. Il limite generale vale anche per i report. Le pause specifiche
+  di energia e acqua restano separate. Un 503 con ritardo esplicito rinvia
+  la successiva richiesta. La riapertura di una sessione non recupera
+  le pause in memoria di quella precedente.
 - Temperature ambiente e ACS, setpoint osservati, metodo di regolazione
   per zona, stato operativo, codice guasto, errore attivo, connessione,
   abilitazione macchina, forzatura/inibizione ACS, RSSI e modello FTC

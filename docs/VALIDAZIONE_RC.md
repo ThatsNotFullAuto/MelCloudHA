@@ -3,6 +3,13 @@
 La verifica riguarda esclusivamente istanze temporanee e dati sintetici. Il
 repository non contiene backup di Home Assistant o acquisizioni dell’impianto.
 
+La 1.0.0-rc.1 è stata scartata. Il primo salvataggio del Collaudo rifiutava
+la versione del componente. La 1.0.0-rc.2 ammette il formato di candidata
+nel solo campo `environment.integration`. Le altre correzioni riguardano il
+giorno di ciascuna serie, la revoca della temperatura esterna discordante,
+il rispetto delle pause del servizio e il [filtro del rapporto](DEBUG.md).
+Ripetere le verifiche sullo stesso pacchetto scelto per l’installazione.
+
 ## Ambienti
 
 Con Python 3.14.11 la matrice comprende Core 2026.10.4 con aiomelcloudhome
