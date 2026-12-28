@@ -18,7 +18,7 @@ from packaging.version import Version
 
 from tools.publish_release import publish, release_plan, version_metadata
 
-TAG = "v1.0.0-rc.3"
+TAG = "v1.0.0-rc.4"
 SHA = "a" * 40
 ROOT = Path(__file__).resolve().parents[1]
 

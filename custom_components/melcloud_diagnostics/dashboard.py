@@ -489,7 +489,19 @@ class _UnitView:
                 + self.tr("diretto", "direct")
                 + "{% endif %}"
             )
-        return text
+        return text + self.limits(entity)
+
+    def limits(self, entity):
+        """Limits caused by whole kW samples. Absent for any other resolution."""
+        low, high = (f"state_attr('{entity}', 'cop_{end}')" for end in ("min", "max"))
+        return (
+            f"{{% if is_number({low}) and is_number({high}) %}} · "
+            + self.tr("tra ", "from ")
+            + self.decimal(low)
+            + self.tr(" e ", " to ")
+            + self.decimal(high)
+            + "{% endif %}"
+        )
 
     def section(self, title, labels, note=None):
         cards = [{"type": "heading", "heading": title}]
@@ -682,6 +694,14 @@ class _UnitView:
         text += (
             f"{{% set reason = state_attr('{entity}', 'reason') %}}"
             f"{{% if reason in {reasons} %}}\n\n" + _display(f"{reasons}[reason]") + "{% endif %}"
+        )
+        text += (
+            f"{{% if is_number(state_attr('{entity}', 'cop_min')) %}}\n\n"
+            + tr(
+                "COP indicativo. Il cloud usa kW interi e sotto 1 kW può segnare zero.",
+                "Indicative COP. The cloud uses whole kW and can show zero below 1 kW.",
+            )
+            + "{% endif %}"
         )
         for field, label in (
             ("consumption_type", tr("Elettricità", "Electricity")),

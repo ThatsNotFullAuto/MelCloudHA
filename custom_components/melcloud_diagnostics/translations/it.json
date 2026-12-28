@@ -361,6 +361,12 @@
           },
           "paired_hours": {
             "name": "Ore con entrambi i dati"
+          },
+          "cop_min": {
+            "name": "COP minimo per arrotondamento"
+          },
+          "cop_max": {
+            "name": "COP massimo per arrotondamento"
           }
         }
       },

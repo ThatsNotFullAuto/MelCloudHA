@@ -6,8 +6,8 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntityDescr
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfTemperature
 
 from .core.balance import daily_balance
-from .core.energy import DayEnergy, source_kind
-from .energy import EnergySensor
+from .core.energy import DayEnergy, rounding_range, source_kind, whole_kw_samples
+from .energy import EnergySensor, cop_limits
 
 
 def descriptions():
@@ -241,4 +241,13 @@ class ServiceSensor(EnergySensor):
                 if service.method == "direct"
                 else source_kind(flags, "Production"),
             )
+            if (
+                "_cop_" in key
+                and service.method == "estimated"
+                and service.cop is not None
+                and whole_kw_samples(sample.hours)
+            ):
+                attrs.update(
+                    cop_limits(rounding_range(service.consumed, service.produced, service.hours))
+                )
         return attrs

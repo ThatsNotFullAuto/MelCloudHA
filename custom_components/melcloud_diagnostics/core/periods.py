@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from .balance import ServiceEnergy
+from .energy import active_hours, rounding_range, whole_kw_samples
 from .models import DataError
 
 if TYPE_CHECKING:
@@ -83,6 +84,7 @@ class PeriodSummary:
     currency: str | None
     priced_days: int
     cost_quality: str
+    cop_range: tuple[float, float] | None = None
 
     @property
     def coverage(self) -> float:
@@ -209,6 +211,11 @@ def summarize(
         and row.method in ("totals", "hourly")
         and row.cop is not None
     ]
+    paired_consumed = _sum(row.consumed for row in pairs)
+    paired_produced = _sum(row.produced for row in pairs)
+    # Expired hourly details leave the limits of the whole period unknown.
+    hours = [hour for row in pairs for hour in row.hours]
+    known = all(row.hours for row in pairs) and whole_kw_samples(hours)
     cost, currency, priced, cost_quality = _cost(rows, tariffs, quality)
     return PeriodSummary(
         start=start,
@@ -220,12 +227,15 @@ def summarize(
         quality=quality,
         consumed=_sum(row.consumed for row in rows),
         produced=_sum(row.produced for row in rows),
-        paired_consumed=_sum(row.consumed for row in pairs),
-        paired_produced=_sum(row.produced for row in pairs),
+        paired_consumed=paired_consumed,
+        paired_produced=paired_produced,
         heating=_service(row.heating for row in rows),
         dhw=_service(row.dhw for row in rows),
         cost=cost,
         currency=currency,
         priced_days=priced,
         cost_quality=cost_quality,
+        cop_range=(
+            rounding_range(paired_consumed, paired_produced, active_hours(hours)) if known else None
+        ),
     )

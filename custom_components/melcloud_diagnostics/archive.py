@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 from .const import DOMAIN
 from .core.balance import Activity, ServiceEnergy, daily_balance, exclude_gaps, merge_activities
-from .core.energy import HOUR, DayEnergy, EnergyHour, day_window, source_kind
+from .core.energy import HOUR, DayEnergy, EnergyHour, day_window, source_kind, unaligned
 from .core.models import DataError, timestamp, unit_id
 from .core.telemetry import Source, utc
 from .storage import JournalStore
@@ -89,7 +89,8 @@ def _record(snapshot, report, now, zone, activities, flow, previous, gaps=(), in
     expected = (end - start) // HOUR
     if (
         now < start
-        or report.anomalies
+        # Low electrical load can leave an hour with heat only. It is not a conflict.
+        or set(report.anomalies) - {"unaligned_hours"}
         or (report.consumed is None and report.produced is None)
         or (previous and previous.acquired_at > now)
         or (previous and previous.consumed and report.consumed == 0 and report.produced)
@@ -132,7 +133,10 @@ def _record(snapshot, report, now, zone, activities, flow, previous, gaps=(), in
     quality = _quality(
         closed, report.method, report.paired_hours, expected, report.consumed, report.produced
     )
-    if previous and previous.quality == "complete" and quality != "complete":
+    low_load = report.method == "totals" and unaligned(report.hours)
+    if low_load and quality == "complete":
+        quality = "partial"
+    if previous and previous.quality == "complete" and quality != "complete" and not low_load:
         return None
 
     stop = min(now, end)
@@ -216,11 +220,13 @@ def _validate(row, zone):
     _require(
         row.source in Source and row.consumption_type in KINDS and row.production_type in KINDS
     )
+    quality = _quality(
+        row.closed, row.method, row.paired_hours, row.expected_hours, row.consumed, row.produced
+    )
+    # A closed day with unmatched hours stays partial after its details expire.
     _require(
-        row.quality
-        == _quality(
-            row.closed, row.method, row.paired_hours, row.expected_hours, row.consumed, row.produced
-        )
+        row.quality == quality
+        or (row.quality == "partial" and quality == "complete" and row.method == "totals")
     )
     _require(row.consumed is not None or row.produced is not None)
     if row.method != "unpaired":

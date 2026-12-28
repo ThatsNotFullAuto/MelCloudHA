@@ -361,6 +361,12 @@
           },
           "paired_hours": {
             "name": "Hours with both readings"
+          },
+          "cop_min": {
+            "name": "Lowest COP allowed by rounding"
+          },
+          "cop_max": {
+            "name": "Highest COP allowed by rounding"
           }
         }
       },

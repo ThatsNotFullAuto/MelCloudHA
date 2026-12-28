@@ -9,6 +9,7 @@ from homeassistant.const import PERCENTAGE, UnitOfEnergy
 from .archive import EnergyArchive
 from .core.models import DataError
 from .core.periods import Tariff, period_bounds, summarize
+from .energy import cop_limits
 from .entity import DiagnosticEntity
 
 PERIODS = {
@@ -264,6 +265,8 @@ class HistorySensor(DiagnosticEntity, SensorEntity):
                 cost_quality=summary.cost_quality,
                 priced_days=summary.priced_days,
             )
+            if self.entity_description.key.startswith("period_"):
+                attrs.update(cop_limits(summary.cop_range))
             for service in ("heating", "dhw"):
                 row = getattr(summary, service)
                 for metric in ("consumed", "produced", "cop", "method"):

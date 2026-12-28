@@ -42,6 +42,43 @@ class EnergyHour:
         return self.start + HOUR
 
 
+def unaligned(hours) -> bool:
+    """Both charts exist, but at least one hour appears in only one of them."""
+    consumed = {h.start for h in hours if h.consumed is not None}
+    produced = {h.start for h in hours if h.produced is not None}
+    return bool(consumed and produced and consumed != produced)
+
+
+def whole_kw_samples(hours) -> bool:
+    """Recognize hourly kWh built by adding whole kW once a minute.
+
+    Every value is then a multiple of 1/60 kWh. Multiples of 0.05 also occur in
+    ordinary decimal readings, so at least one value must rule those out.
+    """
+    minutes = [v * 60 for h in hours for v in (h.consumed, h.produced) if v]
+    return (
+        len(minutes) >= 4
+        and all(abs(m - round(m)) < 1e-3 for m in minutes)
+        and any(round(m) % 3 for m in minutes)
+    )
+
+
+def active_hours(hours) -> int:
+    return sum(bool(h.consumed or h.produced) for h in hours)
+
+
+def rounding_range(consumed, produced, hidden) -> tuple[float, float] | None:
+    """COP limits if up to `hidden` kWh were cut from each direction.
+
+    Truncation to whole kW can hide up to 1 kWh in each active hour. These limits
+    cover that effect only, not the accuracy of the manufacturer's estimates.
+    """
+    if not hidden or not consumed or produced is None:
+        return None
+    low, high = produced / (consumed + hidden), (produced + hidden) / consumed
+    return (low, high) if math.isfinite(high) else None
+
+
 @dataclass(frozen=True)
 class DayEnergy:
     day: date
@@ -74,9 +111,18 @@ class DayEnergy:
         return ratio if math.isfinite(ratio) else None
 
     @property
+    def cop_range(self) -> tuple[float, float] | None:
+        if self.cop is None or not whole_kw_samples(self.hours):
+            return None
+        return rounding_range(self.consumed, self.produced, active_hours(self.hours))
+
+    @property
     def quality(self) -> str:
         if self.cop is None:
             return "unavailable"
+        if self.anomalies == ("unaligned_hours",):
+            # Below 1 kW the cloud omits the electrical hour. Daily totals remain usable.
+            return "partial"
         if self.anomalies:
             return "anomalous"
         if self.method == "hourly" and self.paired_hours < self.expected_hours:
@@ -353,9 +399,6 @@ def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) ->
     )
     inventory["paired_hours"] = len(consumed.keys() & produced.keys())
     outside = _outside(datasets, window, zone, inventory)
-    if consumed and produced and consumed.keys() != produced.keys():
-        anomalies.add("unaligned_hours")
-
     if electric is not None and thermal is not None:
         method = "totals"
         # A counter cannot legitimately read zero when its chart shows more
@@ -382,6 +425,8 @@ def parse_day(raw, day: date, zone: tzinfo, *, identifier: str | None = None) ->
         EnergyHour(stamp, consumed.get(stamp), produced.get(stamp))
         for stamp in sorted(consumed.keys() | produced.keys())
     )
+    if unaligned(hours):
+        anomalies.add("unaligned_hours")
     return DayEnergy(
         day,
         electric,

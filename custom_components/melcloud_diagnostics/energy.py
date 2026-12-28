@@ -52,6 +52,11 @@ def descriptions():
 ENERGY_SENSORS = descriptions()
 
 
+def cop_limits(limits):
+    """Attributes exist only when the report shows whole kW samples."""
+    return dict(zip(("cop_min", "cop_max"), limits)) if limits else {}
+
+
 class EnergySensor(DiagnosticEntity, SensorEntity):
     @property
     def _report(self):
@@ -132,6 +137,8 @@ class EnergySensor(DiagnosticEntity, SensorEntity):
             produced_hours=sample.produced_hours,
             paired_hours=sample.paired_hours,
         )
+        if self.entity_description.key.startswith("report_cop_"):
+            attrs.update(cop_limits(sample.cop_range))
         return attrs
 
 

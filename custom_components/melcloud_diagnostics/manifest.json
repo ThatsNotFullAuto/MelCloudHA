@@ -1,7 +1,7 @@
 {
   "domain": "melcloud_diagnostics",
   "name": "MELCloud Diagnostics",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "config_flow": true,
   "dependencies": ["zeroconf"],
   "after_dependencies": ["melcloud_home"],
