@@ -160,6 +160,7 @@ def start_reports(hass, entry, coordinator, reports, minutes, task_name):
         return stopped or (manager is not None and manager.active)
 
     async def run(now):
+        nonlocal next_due
         snapshots = dict(coordinator.data)
         energy = isinstance(reports, EnergyReports)
         if energy:
@@ -175,7 +176,12 @@ def start_reports(hass, entry, coordinator, reports, minutes, task_name):
                         await history.record(snapshots[identifier], sample, now)
         finally:
             if energy:
-                reports.updating_history = False
+                # If Collaudo interrupted a batch, do not pair the new timestamps
+                # with yesterday's uncorrected row on resume. Schedule a fresh
+                # batch on the next unpaused heartbeat.
+                reports.updating_history = paused()
+                if reports.updating_history:
+                    next_due = None
         if not stopped:
             # Evaluate the statistical rules only after applying day corrections.
             coordinator.async_update_listeners()

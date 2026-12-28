@@ -1,13 +1,16 @@
 """Rule sensors, HA notifications and opt-in support summaries."""
 
+import asyncio
 import json
 from datetime import UTC, timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from custom_components.melcloud_diagnostics.config_flow import DiagnosticOptionsFlow
+from custom_components.melcloud_diagnostics.core.energy import DayEnergy
 from custom_components.melcloud_diagnostics.core.reports import EnergyReports
+from custom_components.melcloud_diagnostics.energy import start_reports
 from custom_components.melcloud_diagnostics.insights import RULE_SENSORS, Insights, RuleSensor
 
 from .conftest import NOW, UNIT
@@ -86,6 +89,54 @@ def test_concurrent_listener_during_history_revision_cannot_open_an_event(setup)
         runtime.energy_history.archive.days.return_value = history()
         service.update(NOW + timedelta(seconds=1))
         ui.async_create.assert_called_once()
+
+
+async def test_pause_between_two_writes_retries_before_evaluation(setup):
+    _, runtime = setup
+    entry = runtime.config_entry
+    history_store = runtime.energy_history
+    history_store.paused.side_effect = lambda: runtime.test_manager.active
+    runtime.test_manager.active = False
+    reader = AsyncMock()
+    reader.energy_day.side_effect = lambda unit, day, zone: DayEnergy(day, 10, 40)
+    runtime.energy = EnergyReports(reader, UTC)
+    service = runtime.insights = Insights(runtime, {"rule_notifications": True})
+    tasks = []
+
+    def create(_, coro, name):
+        tasks.append(asyncio.create_task(coro))
+        return tasks[-1]
+
+    entry.async_create_background_task.side_effect = create
+
+    async def record(snapshot, sample, now):
+        if history_store.record.await_count == 1:
+            runtime.test_manager.active = True
+        elif sample.day < now.date():
+            history_store.archive.days.return_value = history([4] * 5)
+        service.update(NOW)
+
+    history_store.record = AsyncMock(side_effect=record)
+    runtime.async_update_listeners.side_effect = lambda: service.update(NOW)
+    with (
+        patch("custom_components.melcloud_diagnostics.energy.datetime") as clock,
+        patch("custom_components.melcloud_diagnostics.insights.persistent_notification") as ui,
+    ):
+        clock.now.return_value = NOW
+        start_reports(None, entry, runtime, runtime.energy, 30, "test")
+        schedule = runtime.async_add_listener.call_args.args[0]
+        await tasks[0]
+        assert history_store.record.await_count == 1
+        schedule()
+        assert len(tasks) == 1
+        runtime.test_manager.active = False
+        service.update(NOW)
+        schedule()
+        assert len(tasks) == 2
+        await tasks[1]
+        assert history_store.record.await_count == 3
+        assert service.results[UNIT]["cop_heating"].state == "clear"
+        assert not ui.mock_calls
 
 
 def test_gap_sensor_remains_available_during_cloud_failure(setup):

@@ -163,7 +163,9 @@ async def exercise(directory, stage, version, official=False):
             if hasattr(runtime, "energy_history"):
                 archive = runtime.energy_history.archive
                 async with asyncio.timeout(30):
-                    while any(len(archive.days(unit)) < 2 for unit in UNITS):
+                    while getattr(runtime.energy, "updating_history", False) or any(
+                        len(archive.days(unit)) < 2 for unit in UNITS
+                    ):
                         check(not archive.error, "Energy archive not readable")
                         await asyncio.sleep(0.02)
                 for unit, expected in zip(UNITS, (3, 4), strict=True):
@@ -190,7 +192,7 @@ async def exercise(directory, stage, version, official=False):
                 check(sensor is not None and float(sensor.state) == expected_cop, "Wrong unit COP")
                 if hasattr(runtime, "insights"):
                     gap = hass.states.get(entities[f"{unit}_rule_data_gap"])
-                    check(gap and gap.state == "clear", "Unexpected data gap")
+                    check(gap and gap.state == "clear", f"Unexpected data gap in {stage}")
                     cop = hass.states.get(entities[f"{unit}_rule_cop_heating"])
                     check(cop and cop.state == "suspended", "Insufficient evidence for a COP rule")
                     check(not runtime.insights.enabled, "Notifications unexpectedly enabled")
