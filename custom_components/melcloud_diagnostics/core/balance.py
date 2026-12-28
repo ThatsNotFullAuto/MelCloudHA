@@ -9,8 +9,8 @@ import math
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 
-from .energy import HOUR, DayEnergy, day_window
-from .models import DataError, Snapshot
+from .energy import HOUR, TOTAL_TOLERANCE_KWH, DayEnergy, day_window
+from .models import DataError, Snapshot, boolean
 
 OPERATION_MODES = {
     "Heating": "heating",
@@ -74,9 +74,35 @@ def observed_interval(previous: Snapshot | None, current: Snapshot) -> Activity 
     if not isinstance(raw, str) or previous.settings.get("OperationMode") != raw:
         return None
     mode = OPERATION_MODES.get(raw)
+    if mode != "standby" and any(
+        boolean(s.settings.get("Power")) is False
+        or boolean(s.settings.get("InStandbyMode")) is True
+        for s in (previous, current)
+    ):
+        return None
     if mode is None or not timedelta(0) < end - start <= MAX_OBSERVATION_GAP:
         return None
     return Activity(current.id, start, end, mode, "observed")
+
+
+def exclude_gaps(activities, gaps):
+    """A later explicit cloud gap supersedes older overlays, not independent polls."""
+    gaps = sorted(gaps)
+    kept = []
+    for row in activities:
+        if row.source != "annotation":
+            kept.append(row)
+            continue
+        start = row.start
+        for left, right in gaps:
+            if left >= row.end:
+                break
+            if left > start:
+                kept.append(replace(row, start=start, end=left))
+            start = max(start, right)
+        if start < row.end:
+            kept.append(replace(row, start=start))
+    return tuple(kept)
 
 
 def merge_activities(intervals, cutoff: datetime) -> tuple[Activity, ...]:
@@ -325,6 +351,13 @@ def daily_balance(
             heating, dhw = _counters(pairs, (start, end), source, perimeter)
         except DataError:
             return unavailable("invalid_service_pair")
+    elif any(
+        total is not None
+        and math.fsum(getattr(h, name) or 0 for h in day.hours)
+        > total + TOTAL_TOLERANCE_KWH + 1e-12
+        for name, total in (("consumed", day.consumed), ("produced", day.produced))
+    ):
+        return replace(unavailable("exceeds_totals"), coverage=None)
     elif not day.hours:
         return unavailable("totals_only" if day.method == "totals" else "no_hourly_pairs")
     elif not day.paired_hours:

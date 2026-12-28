@@ -3,7 +3,7 @@
 import math
 from datetime import UTC, datetime, timedelta
 
-from .balance import Activity, merge_activities
+from .balance import Activity, exclude_gaps, merge_activities
 from .energy import day_window
 from .models import DataError, unit_id
 
@@ -59,7 +59,7 @@ def delta_t(flow, return_, now):
 def _annotations(raw, identifier, zone, cutoff, stop):
     """Allow only explicitly labelled operating intervals. Unlabelled bands are gaps."""
     if not isinstance(raw, list):
-        return ()
+        return (), ()
     gaps = []
     bands = []
     for band in raw:
@@ -77,18 +77,8 @@ def _annotations(raw, identifier, zone, cutoff, stop):
             bands.append((start, end, _LABELS[label]))
         elif not label:
             gaps.append((start, end))
-    gaps.sort()
-    intervals = []
-    for start, end, mode in bands:
-        for left, right in gaps:
-            if left >= end:
-                break
-            if left > start:
-                intervals.append(Activity(identifier, start, left, mode))
-            start = max(start, right)
-        if start < end:
-            intervals.append(Activity(identifier, start, end, mode))
-    return merge_activities(intervals, cutoff)
+    intervals = (Activity(identifier, *band) for band in bands)
+    return merge_activities(exclude_gaps(intervals, gaps), cutoff), tuple(gaps)
 
 
 def parse_water(raw, now, zone, identifier=None):
@@ -96,8 +86,21 @@ def parse_water(raw, now, zone, identifier=None):
         raw = raw[0]
     if not isinstance(raw, dict) or not isinstance(raw.get("datasets"), list):
         raise DataError("Invalid water report")
-    if identifier and "unitId" in raw and raw["unitId"] != identifier:
-        raise DataError("Unexpected water report unit")
+    scope = {}
+    for key, value in raw.items():
+        if isinstance(key, str) and key.casefold() in ("unitid", "period"):
+            if key.casefold() in scope:
+                raise DataError("Ambiguous water report")
+            scope[key.casefold()] = value
+    if identifier and "unitid" in scope:
+        try:
+            matches = unit_id(scope["unitid"]) == unit_id(identifier)
+        except (ValueError, AttributeError, TypeError):
+            matches = False
+        if not matches:
+            raise DataError("Unexpected water report unit")
+    if str(scope.get("period", "Hourly")).casefold() != "hourly":
+        raise DataError("Unexpected water report period")
     try:
         echo = _instant(raw.get("to"), zone)
     except (ValueError, TypeError, OverflowError):
@@ -106,7 +109,9 @@ def parse_water(raw, now, zone, identifier=None):
     cutoff = now.astimezone(UTC) - timedelta(hours=24)
     if identifier:
         stop = min(now, echo) if echo else now
-        intervals = _annotations(raw.get("annotations"), identifier, zone, cutoff, stop)
+        intervals, gaps = _annotations(raw.get("annotations"), identifier, zone, cutoff, stop)
+        if gaps:
+            result["gaps"] = gaps
         if intervals:
             result["activities"] = intervals
     for dataset in raw["datasets"]:
@@ -119,6 +124,7 @@ def parse_water(raw, now, zone, identifier=None):
         if key in result:
             raise DataError("Duplicate water series")
         values = {}
+        conflicts = set()
         # Without a known end stamp omit the last raw row, before any filtering.
         for point in points if echo is not None else points[:-1]:
             try:
@@ -132,10 +138,13 @@ def parse_water(raw, now, zone, identifier=None):
                     continue
                 value = float(point["y"])
                 if math.isfinite(value) and -15 < value < 100:
-                    values[int(stamp.timestamp())] = value
+                    second = int(stamp.timestamp())
+                    if second in values and values[second] != value:
+                        conflicts.add(second)
+                    values[second] = value
             except (TypeError, KeyError, ValueError, OverflowError):
                 continue
-        result[key] = sorted(values.items())
+        result[key] = sorted((t, v) for t, v in values.items() if t not in conflicts)
     return result
 
 
@@ -147,6 +156,7 @@ class WaterReports:
         self.zone = zone
         self.samples = {}
         self.activities = {}
+        self.gaps = {}
         self.failed = set()
 
     def delta_t(self, identifier, now):
@@ -164,6 +174,9 @@ class WaterReports:
             if unit in snapshots
         }
         self.samples = {k: v for k, v in self.samples.items() if k[0] in snapshots}
+        self.gaps = {
+            k: tuple(g for g in v if g[1] > cutoff) for k, v in self.gaps.items() if k in snapshots
+        }
         self.failed.intersection_update(snapshots)
         for identifier, snapshot in snapshots.items():
             if paused():
@@ -183,9 +196,14 @@ class WaterReports:
                 self.failed.add(identifier)
                 continue
             self.failed.discard(identifier)
-            if intervals := series.get("activities"):
+            if gaps := series.get("gaps"):
+                self.gaps[identifier] = tuple(
+                    sorted(set(self.gaps.get(identifier, ())) | set(gaps))
+                )
+            if series.get("activities") or gaps:
+                rows = (*self.activities.get(identifier, ()), *series.get("activities", ()))
                 self.activities[identifier] = merge_activities(
-                    (*self.activities.get(identifier, ()), *intervals), cutoff
+                    exclude_gaps(rows, self.gaps.get(identifier, ())), cutoff
                 )
             for key in WATER_FIELDS:
                 bucket = {}

@@ -70,3 +70,29 @@ async def test_conflicting_declared_timezone_is_not_silently_interpreted_as_ha(r
     reader.energy_day.assert_not_called()
     reader.water_report.assert_not_called()
     assert cache.status[UNIT] == "timezone_mismatch" and UNIT in water.failed
+
+
+def test_unattributed_hours_cannot_hide_consumption_in_excess_of_total():
+    from dataclasses import replace
+
+    from custom_components.melcloud_diagnostics.core.balance import Activity, daily_balance
+
+    report = chart()
+    later = START + timedelta(hours=1)
+    report = replace(
+        report, method="totals", hours=(*report.hours, replace(report.hours[0], start=later))
+    )
+    balance = daily_balance(UNIT, report, ZONE, [Activity(UNIT, START, later, "heating")])
+    assert balance.reason == "exceeds_totals" and balance.coverage is None
+    assert balance.heating.cop is None and balance.residual_consumed == 1.5
+
+
+def test_contradictory_power_or_standby_does_not_count_as_heating(raw_unit):
+    for field, value in (("Power", "False"), ("InStandbyMode", "True")):
+        cache = EnergyReports(None, ZONE)
+        for i in range(2):
+            stamp = START + timedelta(minutes=i)
+            unit = Snapshot.parse(raw_unit, stamp)
+            unit.settings[field] = value
+            cache.observe({UNIT: unit}, stamp)
+        assert not cache.activities[UNIT]

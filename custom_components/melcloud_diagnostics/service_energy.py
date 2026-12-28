@@ -1,11 +1,12 @@
 """Daily attribution and temperature readings for one selected ATW unit."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntityDescription
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfTemperature
 
-from .core.energy import source_kind
+from .core.balance import daily_balance
+from .core.energy import DayEnergy, source_kind
 from .energy import EnergySensor
 
 
@@ -185,6 +186,17 @@ class ServiceSensor(EnergySensor):
             "reason": reason,
         }
         if sample is None:
+            if key.startswith("service_status_") and reason != "timezone_mismatch":
+                cache = self.coordinator.energy
+                now = datetime.now(UTC)
+                day = now.astimezone(cache.zone).date() - timedelta(days=int(key[-1]))
+                evidence = cache.evidence(self.identifier)
+                if evidence:
+                    empty = DayEnergy(day, None, None, method="unpaired")
+                    slots = daily_balance(
+                        self.identifier, empty, cache.zone, evidence, now=now
+                    ).timeline
+                    attrs.update(report_date=day.isoformat(), timeline=_timeline(slots))
             return attrs
         attrs["report_date"] = sample.day.isoformat()
         if key.startswith("outside_temperature_"):

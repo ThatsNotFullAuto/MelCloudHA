@@ -133,6 +133,16 @@ def test_temperature_series_and_delta_t(sensors):
     assert delta.extra_state_attributes["reason"] == "incomparable_temperatures"
 
 
+def test_activity_without_energy_never_invents_kwh(sensors):
+    status = sensors["service_status_0"]
+    status.coordinator.energy.activities[UNIT] = (
+        Activity(UNIT, NOW - timedelta(hours=1), NOW, "dhw"),
+    )
+    assert status.native_value == "unavailable"
+    hour = status.extra_state_attributes["timeline"][-1]
+    assert hour["mode"] == "dhw" and hour["consumed"] is hour["produced"] is None
+
+
 def test_sensor_metadata_and_translations(sensors):
     assert len(sensors) == len(SERVICE_SENSORS) == 25
     assert all(sensor.entity_description.state_class is None for sensor in sensors.values())

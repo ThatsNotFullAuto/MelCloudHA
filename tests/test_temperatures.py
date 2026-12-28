@@ -186,3 +186,32 @@ async def test_cache_delta_t_and_overlapping_windows_by_unit():
     await cache.refresh({UNIT: True}, NOW + timedelta(days=2), lambda: False)
     assert cache.delta_t(UNIT, NOW + timedelta(days=2)) is None
     assert not cache.activities.get(UNIT)
+
+
+@pytest.mark.parametrize(
+    "extra", [{"UnitId": OTHER}, {"unitId": UNIT, "UnitId": OTHER}, {"Period": "Daily"}]
+)
+def test_water_rejects_mismatched_metadata(extra):
+    with pytest.raises(DataError):
+        parse_water(
+            {"datasets": [], "annotations": [band(PREFIX + "HEATING")], **extra}, NOW, ROME, UNIT
+        )
+
+
+async def test_later_explicit_gap_supersedes_cached_annotation():
+    raw = {"datasets": [], "annotations": [band(PREFIX + "HEATING")]}
+    reader = AsyncMock()
+    before = parse_water(raw, NOW, ROME, UNIT)
+    raw["annotations"].append(band(None, "01:15", "01:35"))
+    reader.water_report.side_effect = [before, parse_water(raw, NOW, ROME, UNIT)]
+    cache = WaterReports(reader, ROME)
+    for seconds in (3600, 2400):
+        await cache.refresh({UNIT: True}, NOW, lambda: False)
+        assert sum((a.end - a.start).total_seconds() for a in cache.activities[UNIT]) == seconds
+
+
+@pytest.mark.parametrize("values", [(35, 43), (43, 35), (43, 35, 43)])
+def test_contradictory_temperature_duplicates_are_never_order_dependent(values):
+    points = [{"x": "2026-01-21T01:42", "y": n} for n in values]
+    raw = {"to": NOW.isoformat(), "datasets": [{"id": WATER_FIELDS[0], "data": points}]}
+    assert not parse_water(raw, NOW, ROME)[WATER_FIELDS[0]]
